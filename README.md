@@ -42,6 +42,10 @@ Aligned with Indian Army **ADB-2025 PDS 36** (*Spoofing-Resistant PNT Solution*)
 
 *20-seed pure INS baseline: `164.0 ± 21.8 m`.*
 
+### 3b. Real Indian Receiver Stream Integrity (`IISC` & `IITK`, 2,880 real epochs each)
+- **`IISC` Bengaluru:** median `58.0` sats (`9.19 GPS` + `6.13 NavIC`) · real clean `FPR = 0.0000` · injected 2-hr `-45%` jam drop `TPR = 1.0000`, `ROC AUC = 1.0000`.
+- **`IITK` Kanpur:** median `54.0` sats (`10.33 GPS` + `4.00 NavIC`) · real clean `FPR = 0.0000` · injected 2-hr `-45%` jam drop `TPR = 1.0000`, `ROC AUC = 1.0000`.
+
 *Honest note:* Dynamic MEMS-IMU/flight tracks are physics-simulated with calibrated noise atop **real** ISRO `CartoDEM 30 m` terrain (because classified defence live-spoofing flight logs are not public).
 
 ### 4. C++17 `pybind11` TERCOM Kernel Scaling (360 steps)

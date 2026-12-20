@@ -284,5 +284,25 @@
         "speedup": 2.1
       }
     ]
+  },
+  "real_rinex_stream_integrity": {
+    "IISC": {
+      "n_epochs": 2880,
+      "real_sat_count_median": 58.0,
+      "real_gps_mean": 9.19,
+      "real_navic_mean": 6.13,
+      "real_clean_fpr_at_3p5sigma": 0.0,
+      "injected_jam_tpr_at_3p5sigma": 1.0,
+      "injected_jam_roc_auc": 1.0
+    },
+    "IITK": {
+      "n_epochs": 2880,
+      "real_sat_count_median": 54.0,
+      "real_gps_mean": 10.33,
+      "real_navic_mean": 4.0,
+      "real_clean_fpr_at_3p5sigma": 0.0,
+      "injected_jam_tpr_at_3p5sigma": 1.0,
+      "injected_jam_roc_auc": 1.0
+    }
   }
 }
