@@ -14,9 +14,11 @@ sys.path.insert(0, str(ROOT / "cpp" / "build"))
 import disha_tercom  # noqa: E402
 from disha.data_io import DemPatch, NavEphemeris  # noqa: E402
 from disha.navigation import (  # noqa: E402
+    compute_spoof_roc,
     detection_metrics,
     generate_canyon_flight,
     likelihood_step_numpy,
+    run_closed_loop_disha,
     run_ekf_spoof_guard,
 )
 from disha.space_physics import compute_pdop, saastamoinen_ztd, satellite_az_el  # noqa: E402
@@ -86,3 +88,17 @@ def test_cpp_likelihood_parity_exact() -> None:
     w_py = likelihood_step_numpy(patch, pe, pn, 180.0, 3680.0, 12.0)
     w_cpp = disha_tercom.likelihood_step(patch.elev, patch.e_min, patch.n_max, patch.dx, patch.dy, pe, pn, 180.0, 3680.0, 12.0)
     assert np.allclose(w_py, w_cpp, atol=1e-12, rtol=1e-12)
+
+
+def test_closed_loop_disha_low_fpr() -> None:
+    patch = _synthetic_patch()
+    sc = generate_canyon_flight(patch, attack_type="step", n_steps=260, attack_start=70, attack_end=160, seed=11)
+    cl = run_closed_loop_disha(patch, sc, n_particles=800, sigma_h=8.0, seed=11)
+    tpr, fpr, lat = detection_metrics(sc.is_attacked, cl["alert"])
+    assert tpr >= 0.90, f"closed-loop TPR too low: {tpr}"
+    assert fpr <= 0.12, f"closed-loop full FPR too high: {fpr}"
+    assert lat == 0
+    score = np.nan_to_num(cl["nis"], nan=1e6) + cl["disp_err"]
+    _, _, auc = compute_spoof_roc(sc.is_attacked, score)
+    assert auc >= 0.92
+

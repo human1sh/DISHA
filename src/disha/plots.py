@@ -262,3 +262,37 @@ def plot_cpp_benchmark(bench_rows: List[Dict[str, float]], out_path: Path) -> No
     fig.suptitle("DISHA TERCOM Kernel Benchmark (Real CartoDEM 30 m)", color=TEXT, fontsize=12.5, fontweight="bold")
     fig.savefig(out_path, dpi=180, facecolor=BG)
     plt.close(fig)
+
+
+def plot_roc_and_mc(
+    roc_data: Dict[str, Dict],
+    mc_rmse: Dict[str, List[float]],
+    out_path: Path,
+) -> None:
+    fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.5), facecolor=BG, constrained_layout=True)
+
+    ax0 = axes[0]
+    _style_ax(ax0)
+    colors = {"step": CYAN, "ramp": GREEN, "jam": AMBER}
+    for atk, info in roc_data.items():
+        ax0.plot(info["fpr"], info["tpr"], color=colors.get(atk, TEXT), lw=2.0, label=f"{atk.upper()} (AUC={info['auc']:.4f})")
+    ax0.plot([0, 1], [0, 1], color=MUTED, ls="--", lw=1.0, alpha=0.6)
+    ax0.set_xlabel("False Positive Rate (FPR)")
+    ax0.set_ylabel("True Positive Rate (TPR)")
+    ax0.set_title("Closed-Loop Spoof Detector ROC Curves", fontsize=10.5)
+    ax0.legend(loc="lower right", fontsize=8.5, facecolor=BG, edgecolor=GRID, labelcolor=TEXT)
+
+    ax1 = axes[1]
+    _style_ax(ax1)
+    labels = ["Pure INS\n(20 seeds)", "DISHA Step\n(20 seeds)", "DISHA Ramp\n(20 seeds)", "DISHA Jam\n(20 seeds)"]
+    data = [mc_rmse["ins"], mc_rmse["step"], mc_rmse["ramp"], mc_rmse["jam"]]
+    bp = ax1.boxplot(data, tick_labels=labels, patch_artist=True, medianprops=dict(color=TEXT, lw=1.6))
+    for patch, col in zip(bp["boxes"], [RED, CYAN, GREEN, AMBER]):
+        patch.set_facecolor(col)
+        patch.set_alpha(0.75)
+    ax1.set_ylabel("Attack-Window Horizontal RMSE (m)")
+    ax1.set_title("20-Seed Monte Carlo Stability (Ladakh CartoDEM)", fontsize=10.5)
+
+    fig.suptitle("DISHA v2.0 Statistical Verification: Spoof ROC/AUC & Multi-Seed Drift Bounds", color=TEXT, fontsize=12.5, fontweight="bold")
+    fig.savefig(out_path, dpi=180, facecolor=BG)
+    plt.close(fig)

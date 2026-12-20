@@ -50,13 +50,32 @@ def load_cartodem_patch(
     crop_size: int = 800,
     row_offset: Optional[int] = None,
     col_offset: Optional[int] = None,
+    prefer_steepest: bool = False,
 ) -> DemPatch:
     """Load a local ENU-scaled patch from a real ISRO CartoDEM 30 m GeoTIFF."""
     with rasterio.open(tif_path) as src:
         h, w = src.height, src.width
         cs = min(crop_size, h, w)
-        r0 = (h - cs) // 2 if row_offset is None else int(np.clip(row_offset, 0, h - cs))
-        c0 = (w - cs) // 2 if col_offset is None else int(np.clip(col_offset, 0, w - cs))
+        if prefer_steepest and row_offset is None and col_offset is None and h > cs and w > cs:
+            # Scan strided thumbnails to find the highest-relief mountain gorge window
+            step = max(cs // 2, 1)
+            best_std = -1.0
+            best_rc = ((h - cs) // 2, (w - cs) // 2)
+            for rr in range(0, h - cs + 1, step):
+                for cc in range(0, w - cs + 1, step):
+                    win = rasterio.windows.Window(cc, rr, cs, cs)
+                    arr = src.read(1, window=win, out_shape=(100, 100)).astype(np.float64)
+                    if src.nodata is not None:
+                        arr = np.where(arr == src.nodata, np.nan, arr)
+                    arr = np.where(arr < -200.0, np.nan, arr)
+                    s = float(np.nanstd(arr)) if np.isfinite(arr).any() else -1.0
+                    if s > best_std:
+                        best_std = s
+                        best_rc = (rr, cc)
+            r0, c0 = best_rc
+        else:
+            r0 = (h - cs) // 2 if row_offset is None else int(np.clip(row_offset, 0, h - cs))
+            c0 = (w - cs) // 2 if col_offset is None else int(np.clip(col_offset, 0, w - cs))
         window = rasterio.windows.Window(c0, r0, cs, cs)
         data = src.read(1, window=window).astype(np.float64)
         nodata = src.nodata

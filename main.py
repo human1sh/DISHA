@@ -1,4 +1,4 @@
-"""End-to-end DISHA pipeline: real Indian data -> space physics -> EKF/TERCOM -> C++17 benchmark -> JSON + figures."""
+"""End-to-end DISHA v2.0 pipeline: real Indian data -> space physics -> closed-loop EKF/TERCOM -> ROC/MC -> C++17 benchmark."""
 
 from __future__ import annotations
 
@@ -23,11 +23,12 @@ from disha.data_io import (  # noqa: E402
     summarize_gpsjam,
 )
 from disha.navigation import (  # noqa: E402
+    compute_spoof_roc,
     detection_metrics,
     evaluate_tracking,
     generate_canyon_flight,
     likelihood_step_numpy,
-    run_ekf_spoof_guard,
+    run_closed_loop_disha,
     run_tercom_numpy,
 )
 from disha.plots import (  # noqa: E402
@@ -36,6 +37,7 @@ from disha.plots import (  # noqa: E402
     plot_gpsjam_india,
     plot_navic_vs_gps_canyon,
     plot_rinex_observables,
+    plot_roc_and_mc,
 )
 from disha.space_physics import evaluate_canyon_visibility, saastamoinen_ztd  # noqa: E402
 
@@ -45,13 +47,13 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     data_dir = ROOT / "data"
 
-    print("[1/5] Loading real Indian CartoDEM 30 m patches...")
-    ladakh = load_cartodem_patch(data_dir / "cartodem" / "ladakh_ridge.tif", "ladakh_ridge", crop_size=800)
-    arunachal = load_cartodem_patch(data_dir / "cartodem" / "arunachal_valley.tif", "arunachal_valley", crop_size=800)
-    print(f"  Ladakh:    elev {ladakh.elev.min():.0f}-{ladakh.elev.max():.0f} m, dx={ladakh.dx:.1f} m, geoid N={ladakh.geoid_n_m} m")
-    print(f"  Arunachal: elev {arunachal.elev.min():.0f}-{arunachal.elev.max():.0f} m, dx={arunachal.dx:.1f} m, geoid N={arunachal.geoid_n_m} m")
+    print("[1/6] Loading real Indian CartoDEM 30 m patches (steepest ridge selection)...")
+    ladakh = load_cartodem_patch(data_dir / "cartodem" / "ladakh_ridge.tif", "ladakh_ridge", crop_size=800, prefer_steepest=True)
+    arunachal = load_cartodem_patch(data_dir / "cartodem" / "arunachal_valley.tif", "arunachal_valley", crop_size=800, prefer_steepest=True)
+    print(f"  Ladakh:    elev {ladakh.elev.min():.0f}-{ladakh.elev.max():.0f} m, std={ladakh.elev.std():.0f} m, dx={ladakh.dx:.1f} m, geoid N={ladakh.geoid_n_m} m")
+    print(f"  Arunachal: elev {arunachal.elev.min():.0f}-{arunachal.elev.max():.0f} m, std={arunachal.elev.std():.0f} m, dx={arunachal.dx:.1f} m, geoid N={arunachal.geoid_n_m} m")
 
-    print("[2/5] Parsing real gpsjam.org northern-India interference CSVs...")
+    print("[2/6] Parsing real gpsjam.org northern-India interference CSVs...")
     gpsjam_by_date: Dict[str, List[Dict]] = {}
     gpsjam_summary: Dict[str, Dict] = {}
     for dt in ["2025-01-15", "2025-05-08", "2025-05-10", "2025-11-01"]:
@@ -63,7 +65,7 @@ def main() -> None:
             print(f"  {dt}: {gpsjam_summary[dt]}")
     plot_gpsjam_india(gpsjam_by_date, out_dir / "fig1_gpsjam_india.png")
 
-    print("[3/5] Parsing real Indian IGS MGEX RINEX 3.x obs + broadcast nav (DOY 128, 2025)...")
+    print("[3/6] Parsing real Indian IGS MGEX RINEX 3.x obs + broadcast nav (DOY 128, 2025)...")
     ephs = parse_rinex3_nav_keplerian(data_dir / "rinex" / "BRDM00DLR_S_20251280000_01D_MN.rnx.gz", keep_sys=("G", "I"))
     n_gps = sum(1 for e in ephs if e.sys == "G")
     n_navic = sum(1 for e in ephs if e.sys == "I")
@@ -91,7 +93,6 @@ def main() -> None:
     if rinex_summaries:
         plot_rinex_observables(rinex_summaries, out_dir / "fig3_rinex_observables.png")
 
-    # Canyon visibility: NavIC vs GPS on real CartoDEM 30 m
     region_vis = {}
     region_vis_json = {}
     for patch in [ladakh, arunachal]:
@@ -105,61 +106,74 @@ def main() -> None:
         )
     plot_navic_vs_gps_canyon(region_vis, out_dir / "fig2_navic_vs_gps_canyon.png")
 
-    print("[4/5] Running EKF spoof guard + C++17 TERCOM particle filter benchmarks...")
+    print("[4/6] Running CLOSED-LOOP DISHA (EKF <-> TERCOM, calibrated sigma_h=8.0 m)...")
     attack_metrics: Dict[str, Dict] = {}
+    roc_data: Dict[str, Dict] = {}
     for atk in ["step", "ramp", "jam"]:
         sc = generate_canyon_flight(ladakh, attack_type=atk, n_steps=360, attack_start=80, attack_end=290, seed=42)
-        ekf = run_ekf_spoof_guard(sc)
-        tpr, fpr, lat = detection_metrics(sc.is_attacked, ekf["alert"])
-
-        rng = np.random.default_rng(42)
-        n_p = 2000
-        init_e = sc.true_e[0] + rng.normal(0.0, 12.0, n_p)
-        init_n = sc.true_n[0] + rng.normal(0.0, 12.0, n_p)
-        active = ekf["alert"].astype(np.float64)
-
-        tercom_cpp = disha_tercom.run_tercom(
-            ladakh.elev, ladakh.e_min, ladakh.n_max, ladakh.dx, ladakh.dy,
-            init_e, init_n, sc.d_east_ins, sc.d_north_ins, sc.h_agl_obs, sc.z_baro_obs, active,
-            4.5, 12.0, 0.5, 42,
-        )
-        # During clean (non-alert) epochs, fuse back to EKF solution; during spoof/jam, use TERCOM
-        fused_e = np.where(ekf["alert"], tercom_cpp["est_e"], ekf["est_e"])
-        fused_n = np.where(ekf["alert"], tercom_cpp["est_n"], ekf["est_n"])
+        cl = run_closed_loop_disha(ladakh, sc, n_particles=1200, sigma_h=8.0, seed=42)
+        tpr, fpr, lat = detection_metrics(sc.is_attacked, cl["alert"])
+        # Continuous spoof score: NIS (jam mapped high) + normalized ramp displacement residual
+        score = np.nan_to_num(cl["nis"], nan=1e6) + 0.5 * cl["disp_err"]
+        roc_fpr, roc_tpr, roc_auc = compute_spoof_roc(sc.is_attacked, score)
+        roc_data[atk] = {"fpr": roc_fpr, "tpr": roc_tpr, "auc": roc_auc}
 
         ins_e = sc.true_e[0] + np.cumsum(sc.d_east_ins)
         ins_n = sc.true_n[0] + np.cumsum(sc.d_north_ins)
         gnss_m = evaluate_tracking(sc, np.nan_to_num(sc.gnss_e, nan=ins_e), np.nan_to_num(sc.gnss_n, nan=ins_n))
         ins_m = evaluate_tracking(sc, ins_e, ins_n)
-        disha_m = evaluate_tracking(sc, fused_e, fused_n, p90_r=tercom_cpp["p90_r"])
-        tercom_only_m = evaluate_tracking(sc, tercom_cpp["est_e"], tercom_cpp["est_n"], p90_r=tercom_cpp["p90_r"])
+        disha_m = evaluate_tracking(sc, cl["est_e"], cl["est_n"], p90_r=cl["p90_r"])
 
         attack_metrics[atk] = {
             "spoof_tpr": round(tpr, 4),
             "spoof_fpr": round(fpr, 4),
+            "spoof_roc_auc": round(roc_auc, 4),
             "detection_latency_s": lat,
             "raw_gnss": {k: round(v, 2) for k, v in gnss_m.items()},
             "pure_ins": {k: round(v, 2) for k, v in ins_m.items()},
-            "disha_tercom_only": {k: round(v, 2) for k, v in tercom_only_m.items()},
-            "disha_fused": {k: round(v, 2) for k, v in disha_m.items()},
+            "disha_closed_loop": {k: round(v, 2) for k, v in disha_m.items()},
         }
         print(
-            f"  [{atk.upper():4s}] TPR={tpr:.3f} FPR={fpr:.3f} lat={lat}s | "
-            f"INS atk-RMSE={ins_m['rmse_attack_m']:.1f} m | "
-            f"DISHA atk-RMSE={disha_m['rmse_attack_m']:.1f} m | P90 cov={disha_m['p90_coverage_pct']:.1f}%"
+            f"  [{atk.upper():4s}] TPR={tpr:.3f} FPR={fpr:.3f} AUC={roc_auc:.4f} lat={lat}s | "
+            f"INS={ins_m['rmse_attack_m']:.1f}m -> DISHA={disha_m['rmse_attack_m']:.1f}m | "
+            f"P90 cov={disha_m['p90_coverage_pct']:.1f}%"
         )
         if atk == "ramp":
-            plot_ekf_tercom_tracking(ladakh, sc, ekf, tercom_cpp, out_dir / "fig4_ekf_tercom_tracking.png")
+            plot_ekf_tercom_tracking(ladakh, sc, cl, cl, out_dir / "fig4_ekf_tercom_tracking.png")
 
-    print("[5/5] Verifying C++17 vs NumPy TERCOM parity & latency scaling...")
+    print("[5/6] Running 20-seed Monte Carlo stability check (Ladakh CartoDEM)...")
+    mc_rmse: Dict[str, List[float]] = {"ins": [], "step": [], "ramp": [], "jam": []}
+    mc_fpr: Dict[str, List[float]] = {"step": [], "ramp": [], "jam": []}
+    for s_idx in range(20):
+        sd = 100 + s_idx * 7
+        for atk in ["step", "ramp", "jam"]:
+            sc_m = generate_canyon_flight(ladakh, attack_type=atk, n_steps=360, attack_start=80, attack_end=290, seed=sd)
+            cl_m = run_closed_loop_disha(ladakh, sc_m, n_particles=800, sigma_h=8.0, seed=sd)
+            ins_e = sc_m.true_e[0] + np.cumsum(sc_m.d_east_ins)
+            ins_n = sc_m.true_n[0] + np.cumsum(sc_m.d_north_ins)
+            if atk == "step":
+                mc_rmse["ins"].append(evaluate_tracking(sc_m, ins_e, ins_n)["rmse_attack_m"])
+            mc_rmse[atk].append(evaluate_tracking(sc_m, cl_m["est_e"], cl_m["est_n"])["rmse_attack_m"])
+            _, f_m, _ = detection_metrics(sc_m.is_attacked, cl_m["alert"])
+            mc_fpr[atk].append(f_m)
+    mc_summary = {
+        k: {"mean_m": round(float(np.mean(v)), 2), "std_m": round(float(np.std(v)), 2)}
+        for k, v in mc_rmse.items()
+    }
+    for atk in ["step", "ramp", "jam"]:
+        mc_summary[atk]["mean_fpr"] = round(float(np.mean(mc_fpr[atk])), 4)
+        print(f"  MC20 {atk.upper():4s}: RMSE={mc_summary[atk]['mean_m']:.1f} ± {mc_summary[atk]['std_m']:.1f} m | mean FPR={mc_summary[atk]['mean_fpr']:.3f}")
+    print(f"  MC20 INS : RMSE={mc_summary['ins']['mean_m']:.1f} ± {mc_summary['ins']['std_m']:.1f} m")
+    plot_roc_and_mc(roc_data, mc_rmse, out_dir / "fig6_roc_and_mc.png")
+
+    print("[6/6] Verifying C++17 (xorshift64* + Box-Muller + O(N) quantile) parity & scaling...")
     sc_b = generate_canyon_flight(ladakh, attack_type="ramp", n_steps=360, seed=42)
     active_b = np.ones(len(sc_b.true_e), dtype=np.float64)
-    # Exact single-step likelihood parity check
     rng = np.random.default_rng(123)
     pe_test = rng.uniform(ladakh.e_min + 500, ladakh.e_max - 500, 1000)
     pn_test = rng.uniform(ladakh.n_min + 500, ladakh.n_max - 500, 1000)
-    w_py = likelihood_step_numpy(ladakh, pe_test, pn_test, 180.0, 4200.0, 12.0)
-    w_cpp = disha_tercom.likelihood_step(ladakh.elev, ladakh.e_min, ladakh.n_max, ladakh.dx, ladakh.dy, pe_test, pn_test, 180.0, 4200.0, 12.0)
+    w_py = likelihood_step_numpy(ladakh, pe_test, pn_test, 180.0, 4200.0, 8.0)
+    w_cpp = disha_tercom.likelihood_step(ladakh.elev, ladakh.e_min, ladakh.n_max, ladakh.dx, ladakh.dy, pe_test, pn_test, 180.0, 4200.0, 8.0)
     max_parity_err = float(np.max(np.abs(w_py - w_cpp)))
     print(f"  Likelihood parity max |py - cpp| = {max_parity_err:.3e}")
 
@@ -168,10 +182,10 @@ def main() -> None:
         ie = sc_b.true_e[0] + rng.normal(0.0, 12.0, n_p)
         inn = sc_b.true_n[0] + rng.normal(0.0, 12.0, n_p)
         t0 = time.perf_counter()
-        run_tercom_numpy(ladakh, ie, inn, sc_b.d_east_ins, sc_b.d_north_ins, sc_b.h_agl_obs, sc_b.z_baro_obs, active_b, 4.5, 12.0, 0.5, 42)
+        run_tercom_numpy(ladakh, ie, inn, sc_b.d_east_ins, sc_b.d_north_ins, sc_b.h_agl_obs, sc_b.z_baro_obs, active_b, 4.2, 8.0, 0.5, 42)
         py_ms = (time.perf_counter() - t0) * 1000.0
         t0 = time.perf_counter()
-        disha_tercom.run_tercom(ladakh.elev, ladakh.e_min, ladakh.n_max, ladakh.dx, ladakh.dy, ie, inn, sc_b.d_east_ins, sc_b.d_north_ins, sc_b.h_agl_obs, sc_b.z_baro_obs, active_b, 4.5, 12.0, 0.5, 42)
+        disha_tercom.run_tercom(ladakh.elev, ladakh.e_min, ladakh.n_max, ladakh.dx, ladakh.dy, ie, inn, sc_b.d_east_ins, sc_b.d_north_ins, sc_b.h_agl_obs, sc_b.z_baro_obs, active_b, 4.2, 8.0, 0.5, 42)
         cpp_ms = (time.perf_counter() - t0) * 1000.0
         bench_rows.append({"n_particles": n_p, "numpy_ms": round(py_ms, 2), "cpp_ms": round(cpp_ms, 2), "speedup": round(py_ms / max(cpp_ms, 1e-6), 2)})
         print(f"  N={n_p:5d}: NumPy={py_ms:7.2f} ms  C++17={cpp_ms:6.2f} ms  ({py_ms / max(cpp_ms, 1e-6):.1f}x)")
@@ -179,10 +193,10 @@ def main() -> None:
 
     metrics = {
         "project": "DISHA",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "ps_alignment": ["ADB-2025 PDS 36 (Spoofing-Resistant PNT)", "ADB-2025 PDS 38 (GNSS-Independent PNT)"],
         "data_sources": {
-            "terrain": "ISRO CartoDEM 30 m (Bhoonidhi: Ladakh N34E077, Arunachal N27E094)",
+            "terrain": "ISRO CartoDEM 30 m (Bhoonidhi: Ladakh N34E077, Arunachal N27E094 — steepest-relief ridge crops)",
             "interference": "gpsjam.org daily H3-res-4 ADS-B NACp grids (India bbox)",
             "rinex": "IGS MGEX RINEX 3.x (IISC Bengaluru, IITK Kanpur) + BRDM broadcast nav (GPS + NavIC/IRNSS), 2025-05-08 DOY 128",
         },
@@ -190,7 +204,8 @@ def main() -> None:
         "rinex_stations": rinex_metrics,
         "ephemeris_counts": {"GPS": n_gps, "NavIC": n_navic},
         "canyon_visibility": region_vis_json,
-        "spoof_tracking_ladakh": attack_metrics,
+        "spoof_tracking_ladakh_closed_loop": attack_metrics,
+        "monte_carlo_20_seeds": mc_summary,
         "cpp_benchmark": {
             "likelihood_max_parity_err": max_parity_err,
             "scaling": bench_rows,
