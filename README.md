@@ -1,5 +1,7 @@
 # DISHA `v2.0`
 
+[![CI](https://github.com/human1sh/DISHA/actions/workflows/ci.yml/badge.svg)](https://github.com/human1sh/DISHA/actions/workflows/ci.yml)
+
 **50/50 Space-Segment × Ground-IMU Spoofing-Resistant PNT & Terrain-Matched Tracking**
 
 Aligned with Indian Army **ADB-2025 PDS 36** (*Spoofing-Resistant PNT Solution*) and **PDS 38** (*GNSS-Independent PNT System*).
