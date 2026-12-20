@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+data/
+cpp/build/
+*.so
+*.log
+.DS_Store

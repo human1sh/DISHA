@@ -1,0 +1,291 @@
+{
+  "project": "DISHA",
+  "version": "1.0.0",
+  "ps_alignment": [
+    "ADB-2025 PDS 36 (Spoofing-Resistant PNT)",
+    "ADB-2025 PDS 38 (GNSS-Independent PNT)"
+  ],
+  "data_sources": {
+    "terrain": "ISRO CartoDEM 30 m (Bhoonidhi: Ladakh N34E077, Arunachal N27E094)",
+    "interference": "gpsjam.org daily H3-res-4 ADS-B NACp grids (India bbox)",
+    "rinex": "IGS MGEX RINEX 3.x (IISC Bengaluru, IITK Kanpur) + BRDM broadcast nav (GPS + NavIC/IRNSS), 2025-05-08 DOY 128"
+  },
+  "gpsjam_india": {
+    "2025-01-15": {
+      "n_hex": 2280,
+      "n_high": 64,
+      "n_medium": 74,
+      "total_aircraft": 98166,
+      "bad_aircraft": 838,
+      "max_frac_bad": 1.0,
+      "mean_frac_bad": 0.010392888426035337
+    },
+    "2025-05-08": {
+      "n_hex": 2322,
+      "n_high": 70,
+      "n_medium": 67,
+      "total_aircraft": 108019,
+      "bad_aircraft": 849,
+      "max_frac_bad": 1.0,
+      "mean_frac_bad": 0.009396297540612603
+    },
+    "2025-05-10": {
+      "n_hex": 2185,
+      "n_high": 83,
+      "n_medium": 110,
+      "total_aircraft": 106998,
+      "bad_aircraft": 1445,
+      "max_frac_bad": 1.0,
+      "mean_frac_bad": 0.01159111779150521
+    },
+    "2025-11-01": {
+      "n_hex": 2675,
+      "n_high": 103,
+      "n_medium": 87,
+      "total_aircraft": 129407,
+      "bad_aircraft": 1460,
+      "max_frac_bad": 1.0,
+      "mean_frac_bad": 0.011932093084375721
+    }
+  },
+  "rinex_stations": {
+    "IISC": {
+      "lat_deg": 13.0212,
+      "lon_deg": 77.5704,
+      "height_m": 843.7,
+      "n_epochs": 2880,
+      "constellations": [
+        "C",
+        "E",
+        "G",
+        "I",
+        "J",
+        "R"
+      ],
+      "mean_cn0_dbhz": {
+        "C": 40.14,
+        "E": 39.54,
+        "G": 40.57,
+        "I": 41.52,
+        "J": 35.4,
+        "R": 37.05
+      },
+      "mean_sats_per_epoch": {
+        "C": 23.91,
+        "E": 9.12,
+        "G": 9.19,
+        "I": 6.13,
+        "J": 3.03,
+        "R": 6.89
+      },
+      "saastamoinen_ztd_m": 2.2604
+    },
+    "IITK": {
+      "lat_deg": 26.5214,
+      "lon_deg": 80.2321,
+      "height_m": 70.2,
+      "n_epochs": 2880,
+      "constellations": [
+        "C",
+        "E",
+        "G",
+        "I",
+        "J",
+        "R"
+      ],
+      "mean_cn0_dbhz": {
+        "C": 42.77,
+        "E": 42.81,
+        "G": 40.78,
+        "I": 45.57,
+        "J": 36.67,
+        "R": 39.54
+      },
+      "mean_sats_per_epoch": {
+        "C": 21.07,
+        "E": 8.96,
+        "G": 10.33,
+        "I": 4.0,
+        "J": 3.2,
+        "R": 6.77
+      },
+      "saastamoinen_ztd_m": 2.461
+    }
+  },
+  "ephemeris_counts": {
+    "GPS": 31,
+    "NavIC": 4
+  },
+  "canyon_visibility": {
+    "ladakh_ridge": {
+      "n_sites": 16,
+      "mean_site_elev_m": 4049.487,
+      "mean_horizon_deg": 17.4,
+      "p90_horizon_deg": 24.297,
+      "gps_retention_pct": 74.427,
+      "navic_retention_pct": 73.112,
+      "gps_mean_el_deg": 43.766,
+      "navic_mean_el_deg": 39.215,
+      "pdop_gps_median": 2.304,
+      "pdop_combined_median": 1.913,
+      "gps_loss_pct": 25.573,
+      "navic_loss_pct": 26.888
+    },
+    "arunachal_valley": {
+      "n_sites": 16,
+      "mean_site_elev_m": 56.305,
+      "mean_horizon_deg": 0.214,
+      "p90_horizon_deg": 0.833,
+      "gps_retention_pct": 100.0,
+      "navic_retention_pct": 100.0,
+      "gps_mean_el_deg": 36.363,
+      "navic_mean_el_deg": 32.198,
+      "pdop_gps_median": 1.54,
+      "pdop_combined_median": 1.321,
+      "gps_loss_pct": 0.0,
+      "navic_loss_pct": 0.0
+    }
+  },
+  "spoof_tracking_ladakh": {
+    "step": {
+      "spoof_tpr": 1.0,
+      "spoof_fpr": 0.4667,
+      "detection_latency_s": 0,
+      "raw_gnss": {
+        "rmse_all_m": 90.45,
+        "rmse_attack_m": 118.28,
+        "p50_err_m": 112.17,
+        "p90_err_m": 122.55,
+        "max_err_m": 133.07
+      },
+      "pure_ins": {
+        "rmse_all_m": 175.26,
+        "rmse_attack_m": 168.88,
+        "p50_err_m": 161.8,
+        "p90_err_m": 263.48,
+        "max_err_m": 284.15
+      },
+      "disha_tercom_only": {
+        "rmse_all_m": 24.56,
+        "rmse_attack_m": 21.87,
+        "p50_err_m": 17.21,
+        "p90_err_m": 39.67,
+        "max_err_m": 58.51,
+        "p90_coverage_pct": 98.33,
+        "mean_p90_radius_m": 33.78
+      },
+      "disha_fused": {
+        "rmse_all_m": 17.46,
+        "rmse_attack_m": 21.87,
+        "p50_err_m": 10.35,
+        "p90_err_m": 31.5,
+        "max_err_m": 44.88,
+        "p90_coverage_pct": 98.33,
+        "mean_p90_radius_m": 33.78
+      }
+    },
+    "ramp": {
+      "spoof_tpr": 0.9524,
+      "spoof_fpr": 0.4667,
+      "detection_latency_s": 9,
+      "raw_gnss": {
+        "rmse_all_m": 251.18,
+        "rmse_attack_m": 328.82,
+        "p50_err_m": 79.28,
+        "p90_err_m": 467.94,
+        "max_err_m": 567.27
+      },
+      "pure_ins": {
+        "rmse_all_m": 175.26,
+        "rmse_attack_m": 168.88,
+        "p50_err_m": 161.8,
+        "p90_err_m": 263.48,
+        "max_err_m": 284.15
+      },
+      "disha_tercom_only": {
+        "rmse_all_m": 26.49,
+        "rmse_attack_m": 25.41,
+        "p50_err_m": 17.2,
+        "p90_err_m": 43.08,
+        "max_err_m": 69.43,
+        "p90_coverage_pct": 97.22,
+        "mean_p90_radius_m": 37.44
+      },
+      "disha_fused": {
+        "rmse_all_m": 17.35,
+        "rmse_attack_m": 21.68,
+        "p50_err_m": 10.2,
+        "p90_err_m": 29.6,
+        "max_err_m": 45.46,
+        "p90_coverage_pct": 97.22,
+        "mean_p90_radius_m": 37.44
+      }
+    },
+    "jam": {
+      "spoof_tpr": 1.0,
+      "spoof_fpr": 0.4667,
+      "detection_latency_s": 0,
+      "raw_gnss": {
+        "rmse_all_m": 129.07,
+        "rmse_attack_m": 168.88,
+        "p50_err_m": 98.82,
+        "p90_err_m": 217.95,
+        "max_err_m": 243.04
+      },
+      "pure_ins": {
+        "rmse_all_m": 175.26,
+        "rmse_attack_m": 168.88,
+        "p50_err_m": 161.8,
+        "p90_err_m": 263.48,
+        "max_err_m": 284.15
+      },
+      "disha_tercom_only": {
+        "rmse_all_m": 24.56,
+        "rmse_attack_m": 21.87,
+        "p50_err_m": 17.21,
+        "p90_err_m": 39.67,
+        "max_err_m": 58.51,
+        "p90_coverage_pct": 98.33,
+        "mean_p90_radius_m": 33.78
+      },
+      "disha_fused": {
+        "rmse_all_m": 17.46,
+        "rmse_attack_m": 21.87,
+        "p50_err_m": 10.35,
+        "p90_err_m": 31.5,
+        "max_err_m": 44.88,
+        "p90_coverage_pct": 98.33,
+        "mean_p90_radius_m": 33.78
+      }
+    }
+  },
+  "cpp_benchmark": {
+    "likelihood_max_parity_err": 1.3877787807814457e-17,
+    "scaling": [
+      {
+        "n_particles": 500,
+        "numpy_ms": 69.74,
+        "cpp_ms": 26.44,
+        "speedup": 2.64
+      },
+      {
+        "n_particles": 1000,
+        "numpy_ms": 99.09,
+        "cpp_ms": 54.72,
+        "speedup": 1.81
+      },
+      {
+        "n_particles": 2000,
+        "numpy_ms": 149.78,
+        "cpp_ms": 111.57,
+        "speedup": 1.34
+      },
+      {
+        "n_particles": 5000,
+        "numpy_ms": 284.23,
+        "cpp_ms": 292.55,
+        "speedup": 0.97
+      }
+    ]
+  }
+}
