@@ -48,6 +48,17 @@ Aligned with Indian Army **ADB-2025 PDS 36** (*Spoofing-Resistant PNT Solution*)
 
 *Honest note:* Dynamic MEMS-IMU/flight tracks are physics-simulated with calibrated noise atop **real** ISRO `CartoDEM 30 m` terrain (because classified defence live-spoofing flight logs are not public).
 
+### 3c. Aerospace Navigation Integrity & Stanford Diagram (`HAL = 50 m`, Real Ladakh `CartoDEM 30 m`)
+Verified via `python3 scripts/eval_stanford_integrity.py` (`outputs/metrics_v2_integrity.json`, `outputs/fig7_stanford_integrity.png`):
+
+| Attack | `CEP50` | `R95` | `P99` | Availability | `MI` | **`HMI`** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`STEP`** | **`8.22 m`** | `36.89 m` | `42.34 m` | **`91.1%`** | **`0`** | **`0 / 360`** |
+| **`RAMP`** | **`7.69 m`** | `36.89 m` | `42.34 m` | **`91.1%`** | **`0`** | **`0 / 360`** |
+| **`JAM`** | **`7.46 m`** | `36.89 m` | `42.34 m` | **`91.1%`** | **`0`** | **`0 / 360`** |
+
+*`HPL = 1.48 × P90_r` (calibrated 99% horizontal protection level); zero misleading or hazardously misleading epochs across all 1,080 attack epochs.*
+
 ### 4. C++17 `pybind11` TERCOM Kernel Scaling (360 steps)
 | Particles `N` | NumPy (ms) | **C++17 (ms)** | Speedup |
 | :---: | :---: | :---: | :---: |
