@@ -8,11 +8,44 @@ Aligned with Indian Army **ADB-2025 PDS 36** (*Spoofing-Resistant PNT Solution*)
 
 ---
 
+## Weak & Gradual Attack Sweep (Held-Out Terrain, Disjoint Seeds)
+*Script:* `scripts/eval_attack_sweep.py` → `outputs/metrics_v3_attack_sweep.json`, `outputs/fig8_attack_strength_curve.png`.
+- **Tune / test split:** Fixed `nis_thresh = 11.83` (tuned on `ladakh_ridge`, seeds `0..4`); evaluated on **held-out `arunachal_valley`** (`n = 10` disjoint seeds `100..109`).
+
+| Attack | Strength | ROC-AUC (mean ± std) | TPR | FPR | Median Latency | RMSE (m) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Step** | `5 m` | `0.516 ± 0.042` | `0.006` | `0.007` | `74.0 s` | `8.4` |
+| **Step** | `20 m` | `0.517 ± 0.046` | `0.028` | `0.009` | `0.0 s` | `16.2` |
+| **Step** | `40 m` | `0.538 ± 0.046` | `0.061` | `0.028` | `0.0 s` | `31.4` |
+| **Step** | `80 m` | `0.607 ± 0.079` | `0.203` | `0.087` | `0.0 s` | `61.9` |
+| **Step** | `120 m` | **`0.960 ± 0.115`** | **`0.933`** | `0.125` | `0.0 s` | `106.7` |
+| **Ramp** | `0.10 m/s` | `0.493 ± 0.077` | `0.009` | `0.055` | `96.0 s` | `22.5` |
+| **Ramp** | `0.50 m/s` | `0.531 ± 0.063` | `0.056` | `0.087` | `25.0 s` | `49.3` |
+| **Ramp** | `1.00 m/s` | **`0.360 ± 0.055`** | `0.104` | `0.384` | `13.5 s` | `109.9` |
+| **Ramp** | `2.00 m/s` | **`0.385 ± 0.024`** | `0.550` | **`0.470`** | `8.0 s` | **`241.4`** |
+| **Ramp** | `3.00 m/s` | **`0.975 ± 0.004`** | **`0.959`** | `0.087` | `7.0 s` | `63.8` |
+
+- **Key failure mode discovered:** DISHA's NIS gate is blind to weak steps (`≤ 40 m`) and gets dragged off course by moderate gradual ramps (`1–2 m/s`), spiking RMSE to `241.4 m` and FPR to `0.470`. It only reliably triggers on strong jumps (`~120 m`) or fast ramps (`≥ 3 m/s`).
+- **NIS + Sliding-Window CUSUM Upgrade (`scripts/eval_cusum_upgrade.py` → `outputs/metrics_v4_cusum_upgrade.json`):** Tightening the displacement-drift gate (`cusum_thresh_m = 22.0`, `window = 16`) and scoring with `max(nis/nis_thresh, disp/cusum_thresh_m)` dramatically rescues gradual-ramp detection on held-out `arunachal_valley`:
+
+| Ramp Slope | Before (`NIS` only) AUC / TPR / RMSE | After (`NIS + CUSUM`) AUC / TPR / FPR / RMSE |
+| :---: | :---: | :---: |
+| `0.25 m/s` | `0.522` / `0.041` / `36.3 m` | `0.514` / **`0.398`** (`9.7×`) / `0.285` / **`21.7 m`** |
+| `0.50 m/s` | `0.531` / `0.056` / `49.3 m` | `0.495` / **`0.556`** (`9.9×`) / `0.322` / **`46.4 m`** |
+| `1.00 m/s` | `0.360` / `0.104` / `109.9 m` | **`0.557`** / **`0.840`** (`8.1×`) / `0.460` / **`86.9 m`** |
+| **`2.00 m/s`** | `0.385` / `0.550` / **`241.4 m`** | **`0.969`** / **`0.980`** / `0.325` / **`81.3 m`** (`3.0× ↓`) |
+| `3.00 m/s` | `0.975` / `0.959` / `63.8 m` | **`0.979`** / **`0.984`** / `0.325` / `85.4 m` |
+
+  - *Tradeoff:* Lowering `cusum_thresh_m` raises clean-epoch FPR to `0.285–0.460`; a real moving-vehicle dataset + low-FPR tuning remain open.
+- **Still unproven:** No real moving-vehicle GNSS+IMU logs or public RF spoofing datasets (e.g., TEXBAT) yet; all flights remain simulated over real CartoDEM 30 m terrain.
+
+---
+
 ## Key `v2.0` Upgrades
 - **Closed-loop EKF ↔ TERCOM feedback:** Anchors EKF state/covariance during spoof-hold so returning clean GNSS releases immediately — full-timeline **`FPR` drops from `0.467` → `0.000` (jam) / `0.080` (step & ramp)**.
 - **Steepest-ridge `CartoDEM 30 m` selection:** Both **Ladakh (`18.2°` horizon)** and **Arunachal (`18.3°` horizon)** now showcase true Himalayan canyon masking where sovereign **`NavIC`** beats MEO **`GPS`** retention by **`+2.1%` to `+3.2%`** and cuts median `PDOP` by **`−17.6%`**.
 - **Calibrated `P90` uncertainty (`sigma_h = 8.0 m`):** Exact nominal calibration (`90.0%` step/jam, `88.3%` ramp).
-- **Spoof ROC/AUC + 20-seed Monte Carlo:** `AUC = 0.9990` (step), `0.9703` (ramp), `1.0000` (jam); 20-seed RMSE drops **`164.0 ± 21.8 m` (INS) → `13.5 ± 3.2 m` (`12.1×` lower)**.
+- **Spoof ROC/AUC + 20-seed Monte Carlo (simulated strong attacks):** `AUC = 0.9990` (`+95/−70 m` step), `0.9703` (`2.2/−1.6 m/s` ramp), `1.0000` (jam); 20-seed RMSE drops **`164.0 ± 21.8 m` (INS) → `13.5 ± 3.2 m` (`12.1×` lower)**. See the weak/gradual attack sweep below for where detection breaks down.
 - **C++17 `pybind11` kernel (`xorshift64*` + Box-Muller + `O(N)` quantile):** **`6.7×` speedup** at `N=500` (`14.17 ms`), **`3.0×`** at `N=2,000` (`46.87 ms`, **`7.7 kHz`**), **`2.1×`** at `N=5,000` (`167.44 ms`), parity `1.554e-14`.
 
 ---

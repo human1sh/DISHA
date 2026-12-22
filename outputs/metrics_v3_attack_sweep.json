@@ -1,0 +1,212 @@
+{
+  "split": {
+    "tune_patch": "ladakh_ridge",
+    "tune_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "test_patch": "arunachal_valley",
+    "test_seeds": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109
+    ],
+    "nis_thresh_fixed": 11.83
+  },
+  "step_tune_m": [
+    {
+      "strength": 5.0,
+      "auc_mean": 0.4821,
+      "auc_std": 0.0301,
+      "tpr_mean": 0.0114,
+      "fpr_mean": 0.0067,
+      "latency_s_median": 19.5,
+      "rmse_m_mean": 4.91,
+      "n_seeds": 5
+    },
+    {
+      "strength": 10.0,
+      "auc_mean": 0.4862,
+      "auc_std": 0.033,
+      "tpr_mean": 0.0162,
+      "fpr_mean": 0.0067,
+      "latency_s_median": 9.0,
+      "rmse_m_mean": 7.51,
+      "n_seeds": 5
+    },
+    {
+      "strength": 20.0,
+      "auc_mean": 0.4994,
+      "auc_std": 0.0353,
+      "tpr_mean": 0.0343,
+      "fpr_mean": 0.008,
+      "latency_s_median": 0.0,
+      "rmse_m_mean": 14.28,
+      "n_seeds": 5
+    },
+    {
+      "strength": 40.0,
+      "auc_mean": 0.5952,
+      "auc_std": 0.122,
+      "tpr_mean": 0.2162,
+      "fpr_mean": 0.0453,
+      "latency_s_median": 0.0,
+      "rmse_m_mean": 26.7,
+      "n_seeds": 5
+    },
+    {
+      "strength": 80.0,
+      "auc_mean": 1.0,
+      "auc_std": 0.0,
+      "tpr_mean": 1.0,
+      "fpr_mean": 0.0867,
+      "latency_s_median": 0.0,
+      "rmse_m_mean": 14.33,
+      "n_seeds": 5
+    },
+    {
+      "strength": 120.0,
+      "auc_mean": 1.0,
+      "auc_std": 0.0,
+      "tpr_mean": 1.0,
+      "fpr_mean": 0.0867,
+      "latency_s_median": 0.0,
+      "rmse_m_mean": 14.33,
+      "n_seeds": 5
+    }
+  ],
+  "step_test_m": [
+    {
+      "strength": 5.0,
+      "auc_mean": 0.5165,
+      "auc_std": 0.0421,
+      "tpr_mean": 0.0057,
+      "fpr_mean": 0.0067,
+      "latency_s_median": 74.0,
+      "rmse_m_mean": 8.39,
+      "n_seeds": 10
+    },
+    {
+      "strength": 10.0,
+      "auc_mean": 0.5189,
+      "auc_std": 0.0442,
+      "tpr_mean": 0.009,
+      "fpr_mean": 0.0067,
+      "latency_s_median": 9.5,
+      "rmse_m_mean": 10.49,
+      "n_seeds": 10
+    },
+    {
+      "strength": 20.0,
+      "auc_mean": 0.5166,
+      "auc_std": 0.0458,
+      "tpr_mean": 0.0281,
+      "fpr_mean": 0.0093,
+      "latency_s_median": 0.0,
+      "rmse_m_mean": 16.25,
+      "n_seeds": 10
+    },
+    {
+      "strength": 40.0,
+      "auc_mean": 0.5381,
+      "auc_std": 0.046,
+      "tpr_mean": 0.061,
+      "fpr_mean": 0.028,
+      "latency_s_median": 0.0,
+      "rmse_m_mean": 31.35,
+      "n_seeds": 10
+    },
+    {
+      "strength": 80.0,
+      "auc_mean": 0.6073,
+      "auc_std": 0.0792,
+      "tpr_mean": 0.2033,
+      "fpr_mean": 0.0867,
+      "latency_s_median": 0.0,
+      "rmse_m_mean": 61.9,
+      "n_seeds": 10
+    },
+    {
+      "strength": 120.0,
+      "auc_mean": 0.9604,
+      "auc_std": 0.1151,
+      "tpr_mean": 0.9333,
+      "fpr_mean": 0.1253,
+      "latency_s_median": 0.0,
+      "rmse_m_mean": 106.74,
+      "n_seeds": 10
+    }
+  ],
+  "ramp_test_mps": [
+    {
+      "strength": 0.1,
+      "auc_mean": 0.4927,
+      "auc_std": 0.0775,
+      "tpr_mean": 0.0095,
+      "fpr_mean": 0.0553,
+      "latency_s_median": 96.0,
+      "rmse_m_mean": 22.51,
+      "n_seeds": 10
+    },
+    {
+      "strength": 0.25,
+      "auc_mean": 0.5216,
+      "auc_std": 0.0515,
+      "tpr_mean": 0.0414,
+      "fpr_mean": 0.11,
+      "latency_s_median": 74.0,
+      "rmse_m_mean": 36.32,
+      "n_seeds": 10
+    },
+    {
+      "strength": 0.5,
+      "auc_mean": 0.5306,
+      "auc_std": 0.0626,
+      "tpr_mean": 0.0557,
+      "fpr_mean": 0.0867,
+      "latency_s_median": 25.0,
+      "rmse_m_mean": 49.27,
+      "n_seeds": 10
+    },
+    {
+      "strength": 1.0,
+      "auc_mean": 0.3599,
+      "auc_std": 0.055,
+      "tpr_mean": 0.1043,
+      "fpr_mean": 0.384,
+      "latency_s_median": 13.5,
+      "rmse_m_mean": 109.88,
+      "n_seeds": 10
+    },
+    {
+      "strength": 2.0,
+      "auc_mean": 0.3845,
+      "auc_std": 0.0237,
+      "tpr_mean": 0.5505,
+      "fpr_mean": 0.47,
+      "latency_s_median": 8.0,
+      "rmse_m_mean": 241.39,
+      "n_seeds": 10
+    },
+    {
+      "strength": 3.0,
+      "auc_mean": 0.9747,
+      "auc_std": 0.0042,
+      "tpr_mean": 0.959,
+      "fpr_mean": 0.0867,
+      "latency_s_median": 7.0,
+      "rmse_m_mean": 63.75,
+      "n_seeds": 10
+    }
+  ]
+}

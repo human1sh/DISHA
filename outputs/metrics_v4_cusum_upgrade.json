@@ -1,0 +1,102 @@
+{
+  "test_patch": "arunachal_valley",
+  "test_seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109
+  ],
+  "ramp_comparison": [
+    {
+      "slope_mps": 0.25,
+      "before_nis_only": {
+        "strength": 0.25,
+        "auc": 0.5216,
+        "tpr": 0.0414,
+        "fpr": 0.11,
+        "rmse_m": 36.32
+      },
+      "after_nis_cusum": {
+        "strength": 0.25,
+        "auc": 0.514,
+        "tpr": 0.3976,
+        "fpr": 0.2853,
+        "rmse_m": 21.71
+      }
+    },
+    {
+      "slope_mps": 0.5,
+      "before_nis_only": {
+        "strength": 0.5,
+        "auc": 0.5306,
+        "tpr": 0.0557,
+        "fpr": 0.0867,
+        "rmse_m": 49.27
+      },
+      "after_nis_cusum": {
+        "strength": 0.5,
+        "auc": 0.4952,
+        "tpr": 0.5557,
+        "fpr": 0.322,
+        "rmse_m": 46.36
+      }
+    },
+    {
+      "slope_mps": 1.0,
+      "before_nis_only": {
+        "strength": 1.0,
+        "auc": 0.3599,
+        "tpr": 0.1043,
+        "fpr": 0.384,
+        "rmse_m": 109.88
+      },
+      "after_nis_cusum": {
+        "strength": 1.0,
+        "auc": 0.5568,
+        "tpr": 0.8395,
+        "fpr": 0.46,
+        "rmse_m": 86.92
+      }
+    },
+    {
+      "slope_mps": 2.0,
+      "before_nis_only": {
+        "strength": 2.0,
+        "auc": 0.3845,
+        "tpr": 0.5505,
+        "fpr": 0.47,
+        "rmse_m": 241.39
+      },
+      "after_nis_cusum": {
+        "strength": 2.0,
+        "auc": 0.9688,
+        "tpr": 0.9795,
+        "fpr": 0.3247,
+        "rmse_m": 81.28
+      }
+    },
+    {
+      "slope_mps": 3.0,
+      "before_nis_only": {
+        "strength": 3.0,
+        "auc": 0.9747,
+        "tpr": 0.959,
+        "fpr": 0.0867,
+        "rmse_m": 63.75
+      },
+      "after_nis_cusum": {
+        "strength": 3.0,
+        "auc": 0.9789,
+        "tpr": 0.9838,
+        "fpr": 0.3247,
+        "rmse_m": 85.4
+      }
+    }
+  ]
+}
