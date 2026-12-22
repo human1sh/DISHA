@@ -412,3 +412,44 @@ def parse_rinex3_nav_keplerian(path: Path, keep_sys: Tuple[str, ...] = ("G", "I"
         else:
             i += 1
     return sorted(ephems.values(), key=lambda x: x.prn)
+
+
+def load_gnss_imu_csv(csv_path: Path) -> Dict[str, np.ndarray]:
+    """Load a pre-parsed real-world GNSS+IMU CSV log for replay in DISHA.
+
+    Expected columns (case-insensitive):
+      - timestamp_s (or t_s)
+      - gnss_e_m, gnss_n_m (local ENU meters)
+      - d_east_ins_m, d_north_ins_m (per-step IMU dead-reckoning displacements)
+      - optional: true_e_m, true_n_m, h_agl_m, z_baro_m, is_attacked (0/1)
+    """
+    if not csv_path.exists():
+        raise FileNotFoundError(f"GNSS+IMU CSV not found: {csv_path}")
+    with csv_path.open("r", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    if not rows:
+        raise ValueError(f"Empty GNSS+IMU CSV: {csv_path}")
+    keys = {k.strip().lower(): k for k in rows[0].keys()}
+
+    def _col(name: str, alt: str | None = None, required: bool = True) -> np.ndarray | None:
+        raw_k = keys.get(name) or (keys.get(alt) if alt else None)
+        if raw_k is None:
+            if required:
+                raise KeyError(f"Missing required column '{name}' in {csv_path}; found {list(rows[0].keys())}")
+            return None
+        return np.array([float(r[raw_k]) if r[raw_k] != "" else np.nan for r in rows], dtype=np.float64)
+
+    out: Dict[str, np.ndarray] = {
+        "t": _col("timestamp_s", "t_s"),  # type: ignore[dict-item]
+        "gnss_e": _col("gnss_e_m"),  # type: ignore[dict-item]
+        "gnss_n": _col("gnss_n_m"),  # type: ignore[dict-item]
+        "d_east_ins": _col("d_east_ins_m"),  # type: ignore[dict-item]
+        "d_north_ins": _col("d_north_ins_m"),  # type: ignore[dict-item]
+    }
+    for opt, key in (("true_e_m", "true_e"), ("true_n_m", "true_n"), ("h_agl_m", "h_agl_obs"), ("z_baro_m", "z_baro_obs")):
+        arr = _col(opt, required=False)
+        if arr is not None:
+            out[key] = arr
+    atk = _col("is_attacked", required=False)
+    out["is_attacked"] = (atk > 0.5) if atk is not None else np.zeros(len(rows), dtype=bool)
+    return out
