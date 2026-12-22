@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "data_mode": "REAL_RAW_UBLOX_GNSS_AND_IMU_WITH_INJECTED_SPOOF",
+  "source_dataset": "comma2k19 Example_1 segment 40 (MIT license)",
+  "clean_replay": {
+    "n_gnss_epochs": 579,
+    "n_imu_samples": 6256,
+    "duration_s": 59.73,
+    "mean_speed_mps": 30.79,
+    "clean_ekf_vs_gnss_rmse_m": 1.713,
+    "clean_nis_median": 0.01,
+    "clean_nis_p95": 0.424,
+    "clean_alert_fpr": 0.0
+  },
+  "step_sweep_m": [
+    {
+      "strength": 10.0,
+      "roc_auc": 0.4052,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null,
+      "ekf_drift_rmse_m": 7.32
+    },
+    {
+      "strength": 20.0,
+      "roc_auc": 0.4782,
+      "tpr": 0.1414,
+      "fpr": 0.0,
+      "time_to_alert_s": 0.0,
+      "ekf_drift_rmse_m": 13.65
+    },
+    {
+      "strength": 40.0,
+      "roc_auc": 0.5379,
+      "tpr": 0.3034,
+      "fpr": 0.0,
+      "time_to_alert_s": 0.0,
+      "ekf_drift_rmse_m": 25.12
+    },
+    {
+      "strength": 80.0,
+      "roc_auc": 0.6726,
+      "tpr": 0.4724,
+      "fpr": 0.0,
+      "time_to_alert_s": 0.0,
+      "ekf_drift_rmse_m": 44.53
+    }
+  ],
+  "ramp_sweep_mps": [
+    {
+      "strength": 0.5,
+      "roc_auc": 0.3465,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null,
+      "ekf_drift_rmse_m": 6.29
+    },
+    {
+      "strength": 1.0,
+      "roc_auc": 0.3494,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null,
+      "ekf_drift_rmse_m": 12.23
+    },
+    {
+      "strength": 2.0,
+      "roc_auc": 0.3563,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null,
+      "ekf_drift_rmse_m": 24.27
+    },
+    {
+      "strength": 3.0,
+      "roc_auc": 0.3626,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null,
+      "ekf_drift_rmse_m": 36.36
+    }
+  ]
+}

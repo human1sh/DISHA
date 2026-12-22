@@ -126,3 +126,10 @@ cmake .. -DCMAKE_BUILD_TYPE=Release -Dpybind11_DIR=$(python3 -c "import pybind11
 cmake --build . -j4 && cd ../..
 pytest -q && python3 main.py
 ```
+
+---
+
+## What a Hiring Team Can Reuse Tomorrow
+> **Status:** **Real raw `u-blox` 10-Hz GNSS (`579` epochs) + 104-Hz IMU (`6,256` samples) replay verified (`comma2k19`, MIT license, `outputs/real_gnss_imu_ekf_integrity.json`):** clean EKF RMSE **`1.713 m`**, **`clean_alert_fpr = 0.000`** (`NIS p95=0.424`). Injected step spoofing fires immediately (`TTA=0.0 s`, `FPR=0.000`, `TPR=0.141/0.303/0.472` at `20/40/80 m`), while slow ramps (`0.5–3.0 m/s`) silently drag the velocity state (`TPR=0.000`, drifting to `36.36 m` RMSE). Earlier Ladakh/Arunachal 3D flights remain simulated.
+- **Native Kernel:** `cpp/` `pybind11` kernel (`xorshift64*` + Box-Muller + `O(N)` quantile, `2.1–6.7×`, `7.7 kHz`, parity `1.554e-14`).
+- **Verified Benchmarks:** `outputs/metrics_v3_attack_sweep.json`, `outputs/metrics_v4_cusum_upgrade.json`, and `scripts/eval_real_gnss_imu_log.py` (drop in a real moving-vehicle CSV; supports `--synthetic-demo --seed 7`).

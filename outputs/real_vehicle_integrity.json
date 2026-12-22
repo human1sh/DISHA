@@ -1,0 +1,66 @@
+{
+  "data_mode": "REAL_VEHICLE_TRAJECTORY",
+  "source_csv": "3_EO_Military/DISHA/data/comma2k19/comma2k19_seg40_enu.csv",
+  "n_epochs": 60,
+  "step_sweep_m": [
+    {
+      "strength": 10.0,
+      "roc_auc": 0.7956,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_samples": null
+    },
+    {
+      "strength": 20.0,
+      "roc_auc": 0.9156,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_samples": null
+    },
+    {
+      "strength": 40.0,
+      "roc_auc": 0.9622,
+      "tpr": 0.7333,
+      "fpr": 0.0,
+      "time_to_alert_samples": 8
+    },
+    {
+      "strength": 80.0,
+      "roc_auc": 0.9867,
+      "tpr": 0.8667,
+      "fpr": 0.0,
+      "time_to_alert_samples": 4
+    }
+  ],
+  "ramp_sweep_mps": [
+    {
+      "strength": 0.25,
+      "roc_auc": 0.4156,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_samples": null
+    },
+    {
+      "strength": 0.5,
+      "roc_auc": 0.5711,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_samples": null
+    },
+    {
+      "strength": 1.0,
+      "roc_auc": 0.7,
+      "tpr": 0.0333,
+      "fpr": 0.0,
+      "time_to_alert_samples": 29
+    },
+    {
+      "strength": 2.0,
+      "roc_auc": 0.7844,
+      "tpr": 0.4,
+      "fpr": 0.0,
+      "time_to_alert_samples": 18
+    }
+  ],
+  "note": "Real trajectory with injected step/ramp spoofing. Report clean-epoch FPR alongside TPR."
+}
