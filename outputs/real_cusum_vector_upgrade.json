@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "data_mode": "REAL_RAW_UBLOX_GNSS_AND_IMU_WITH_INJECTED_SPOOF",
+  "source_dataset": "comma2k19 Example_1 segment 40 (MIT license)",
+  "method": "NIS (chi2_99=9.21) OR 4-axis directional vector CUSUM (k_drift=0.03, thr calibrated on clean replay +10% margin)",
+  "clean_replay": {
+    "n_gnss_epochs": 579,
+    "clean_max_vec_cusum": 50.751,
+    "calibrated_cusum_thr": 55.826,
+    "clean_alert_fpr": 0.0
+  },
+  "step_sweep_m": [
+    {
+      "strength": 10.0,
+      "roc_auc": 0.2645,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null
+    },
+    {
+      "strength": 20.0,
+      "roc_auc": 1.0,
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "time_to_alert_s": 0.0
+    },
+    {
+      "strength": 40.0,
+      "roc_auc": 1.0,
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "time_to_alert_s": 0.0
+    },
+    {
+      "strength": 80.0,
+      "roc_auc": 1.0,
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "time_to_alert_s": 0.0
+    }
+  ],
+  "ramp_sweep_mps": [
+    {
+      "strength": 0.5,
+      "roc_auc": 0.2627,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null
+    },
+    {
+      "strength": 1.0,
+      "roc_auc": 0.2627,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null
+    },
+    {
+      "strength": 2.0,
+      "roc_auc": 0.2627,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null
+    },
+    {
+      "strength": 3.0,
+      "roc_auc": 0.2627,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null
+    }
+  ]
+}
