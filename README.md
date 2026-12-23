@@ -1,5 +1,7 @@
 # DISHA `v2.0`
 
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/) [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C.svg)](https://isocpp.org/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 [![CI](https://github.com/human1sh/DISHA/actions/workflows/ci.yml/badge.svg)](https://github.com/human1sh/DISHA/actions/workflows/ci.yml)
 
 **50/50 Space-Segment × Ground-IMU Spoofing-Resistant PNT & Terrain-Matched Tracking**
