@@ -1,83 +1,118 @@
 {
-  "schema_version": "1.0",
-  "data_mode": "REAL_RAW_UBLOX_GNSS_AND_IMU_WITH_INJECTED_SPOOF",
+  "schema_version": "3.0",
+  "data_mode": "REAL_RAW_UBLOX_GNSS_AND_IMU_WITH_INJECTED_DRIFT",
   "source_dataset": "comma2k19 Example_1 segment 40 (MIT license)",
   "clean_replay": {
     "n_gnss_epochs": 579,
     "n_imu_samples": 6256,
     "duration_s": 59.73,
-    "mean_speed_mps": 30.79,
-    "clean_ekf_vs_gnss_rmse_m": 1.713,
-    "clean_nis_median": 0.01,
-    "clean_nis_p95": 0.424,
-    "clean_alert_fpr": 0.0
+    "mean_speed_mps": 16.87,
+    "clean_ekf_vs_gnss_rmse_m": 0.803,
+    "clean_nis_median": 0.009,
+    "clean_nis_p95": 0.228,
+    "clean_alert_fpr": 0.0,
+    "speed_cusum_thresh_mps": 2.746
   },
   "step_sweep_m": [
     {
       "strength": 10.0,
-      "roc_auc": 0.4052,
+      "roc_auc": 0.4667,
       "tpr": 0.0,
       "fpr": 0.0,
       "time_to_alert_s": null,
-      "ekf_drift_rmse_m": 7.32
+      "ekf_drift_rmse_m": 7.17
     },
     {
       "strength": 20.0,
-      "roc_auc": 0.4782,
+      "roc_auc": 0.5245,
       "tpr": 0.1414,
       "fpr": 0.0,
       "time_to_alert_s": 0.0,
-      "ekf_drift_rmse_m": 13.65
+      "ekf_drift_rmse_m": 13.57
     },
     {
       "strength": 40.0,
-      "roc_auc": 0.5379,
+      "roc_auc": 0.5731,
       "tpr": 0.3034,
       "fpr": 0.0,
       "time_to_alert_s": 0.0,
-      "ekf_drift_rmse_m": 25.12
+      "ekf_drift_rmse_m": 25.07
     },
     {
       "strength": 80.0,
-      "roc_auc": 0.6726,
+      "roc_auc": 0.7009,
       "tpr": 0.4724,
       "fpr": 0.0,
       "time_to_alert_s": 0.0,
-      "ekf_drift_rmse_m": 44.53
+      "ekf_drift_rmse_m": 44.51
     }
   ],
   "ramp_sweep_mps": [
     {
       "strength": 0.5,
-      "roc_auc": 0.3465,
+      "roc_auc": 0.3912,
       "tpr": 0.0,
       "fpr": 0.0,
       "time_to_alert_s": null,
-      "ekf_drift_rmse_m": 6.29
+      "ekf_drift_rmse_m": 6.11
     },
     {
       "strength": 1.0,
-      "roc_auc": 0.3494,
+      "roc_auc": 0.3943,
       "tpr": 0.0,
       "fpr": 0.0,
       "time_to_alert_s": null,
-      "ekf_drift_rmse_m": 12.23
+      "ekf_drift_rmse_m": 12.13
     },
     {
       "strength": 2.0,
-      "roc_auc": 0.3563,
+      "roc_auc": 0.4032,
       "tpr": 0.0,
       "fpr": 0.0,
       "time_to_alert_s": null,
-      "ekf_drift_rmse_m": 24.27
+      "ekf_drift_rmse_m": 24.22
     },
     {
       "strength": 3.0,
-      "roc_auc": 0.3626,
+      "roc_auc": 0.4132,
       "tpr": 0.0,
       "fpr": 0.0,
       "time_to_alert_s": null,
-      "ekf_drift_rmse_m": 36.36
+      "ekf_drift_rmse_m": 36.33
+    }
+  ],
+  "ramp_sweep_vec_cusum_mps": [
+    {
+      "strength": 0.5,
+      "roc_auc": 0.4115,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null,
+      "ekf_drift_rmse_m": 6.11
+    },
+    {
+      "strength": 1.0,
+      "roc_auc": 0.4185,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null,
+      "ekf_drift_rmse_m": 12.13
+    },
+    {
+      "strength": 2.0,
+      "roc_auc": 0.4524,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null,
+      "ekf_drift_rmse_m": 24.22
+    },
+    {
+      "strength": 3.0,
+      "roc_auc": 0.5083,
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "time_to_alert_s": null,
+      "ekf_drift_rmse_m": 36.33
     }
   ]
 }

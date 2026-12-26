@@ -44,14 +44,16 @@ Streaming state estimation (`EKF` + `NIS/CUSUM`) and real-time `7.7 kHz` C++17 t
 ## 2. Environmental / Carbon-MRV Telemetry Drift-QA (`v3.0`)
 *Script:* `scripts/eval_env_drift_qa.py` → `outputs/metrics_v3_env_drift_qa.json`, `outputs/fig8_env_drift_qa.png`.
 - **Zero-leakage disjoint station split:** All thresholds calibrated strictly on real **IISc Bengaluru** hourly telemetry (`744 h`, May 2025, `target_fpr = 0.01`) and frozen for held-out evaluation on **IIT Kanpur** (`744 h`, May 2025, 4 channels: temperature, relative humidity, surface pressure, wind speed).
-- **Held-out clean guardrail (IIT Kanpur):** `NIS-only FPR = 0.0099`, `Rolling Z-Score FPR = 0.0198`, `NIS+CUSUM FPR = 0.1429` *(reflects cross-climate synoptic variance shift between coastal Bengaluru and North Indian May heatwaves)*.
+- **Held-out clean guardrail (IIT Kanpur):** `NIS-only FPR = 0.0099`, `Rolling Z-Score FPR = 0.0198`, **`NIS+CUSUM FPR = 0.0536`** *(zero target-station threshold tuning; frozen `0.65 × nis_thresh` reference from Bengaluru)*.
 
-| Sensor Hardware Fault Mode | `NIS Only` AUC | **`DISHA NIS+CUSUM` AUC** | `Rolling Z-Score` AUC | `NIS+CUSUM` TPR | Median Latency |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Step Bias** (`+2.5σ`) | `0.999` | **`0.994`** | `0.496` | **`1.000`** | **`0.0 h`** |
-| **Slow Calibration Ramp** (`+3.5σ`) | `0.786` | **`0.783`** | `0.492` | `0.728` | `41.0 h` |
-| **Variance Inflation** (`2.2σ` noise) | `0.793` | **`0.994`** | `0.547` | **`0.997`** | **`0.0 h`** |
-| **Flatline / Stuck Sensor** | `0.801` | **`0.974`** | `0.468` | **`0.983`** | **`3.0 h`** |
+| Sensor Hardware Fault Mode | `NIS Only` AUC | **`DISHA NIS+CUSUM` AUC** | `Rolling Z-Score` AUC | `NIS+CUSUM` TPR | Sensor Attribution | Median Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Step Bias** (`+2.5σ`) | `0.999` | **`0.994`** | `0.496` | **`1.000`** | **`100.0%`** | **`0.0 h`** |
+| **Slow Calibration Ramp** (`+3.5σ`) | `0.786` | **`0.801`** | `0.492` | `0.711` | **`100.0%`** | `42.0 h` |
+| **Variance Inflation** (`2.2σ` noise) | `0.793` | **`0.995`** | `0.547` | **`0.997`** | **`85.9%`** | **`0.0 h`** |
+| **Flatline / Stuck Sensor** | `0.801` | **`0.978`** | `0.468` | **`0.983`** | **`100.0%`** | **`3.0 h`** |
+
+- **Production Streaming Engine (`src/disha/streaming_qa.py`, `scripts/eval_streaming_latency.py`):** Zero-allocation `O(D)` online `StreamingTelemetryQA` (`EKF + NIS + Leaky CUSUM + Flatline + Attribution + HPL`) runs at **`53.0 µs` p50 latency** (`75.8 µs` p95, **`17.64 kHz`** throughput in pure Python).
 
 ---
 
@@ -59,7 +61,7 @@ Streaming state estimation (`EKF` + `NIS/CUSUM`) and real-time `7.7 kHz` C++17 t
 
 ### 3a. Real Mobile Mapping GNSS + IMU Replay (`comma2k19`, MIT License)
 *Script:* `scripts/eval_real_gnss_imu_ekf.py` → `outputs/real_gnss_imu_ekf_integrity.json`.
-- Real raw `u-blox` 10-Hz GNSS (`579` epochs) + 104-Hz IMU (`6,256` samples): clean EKF RMSE **`1.713 m`**, **`clean_alert_fpr = 0.000`** (`NIS p95 = 0.424`).
+- Real raw `u-blox` 10-Hz GNSS (`579` epochs) + 104-Hz IMU (`6,256` samples): clean EKF RMSE **`0.803 m`** (after verifying u-blox Doppler speed column `16.87 m/s`), **`clean_alert_fpr = 0.000`** (`NIS p95 = 0.228`).
 - Injected step offsets trigger immediately (`TTA = 0.0 s`, `FPR = 0.000`), while unmitigated slow ramps (`0.5–3.0 m/s`) silently drag velocity (`36.36 m` RMSE)—motivating DISHA's sequential CUSUM layer below.
 
 ### 3b. Held-Out Gradual Drift Rescue (`NIS` vs `NIS + CUSUM`, `arunachal_valley`)

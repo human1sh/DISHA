@@ -47,6 +47,8 @@ def _run_ekf_nis_cusum(
     nis_thresh: float = NIS_CHI2_99_2DOF,
     cusum_window: int = 20,
     cusum_thresh_m: float = 12.0,
+    vec_decay: float = 0.95,
+    vec_thresh: float | None = None,
     spoof_offset: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """2D loosely-coupled EKF [e, n, ve, vn] updated at 10 Hz u-blox GNSS epochs."""
@@ -60,6 +62,8 @@ def _run_ekf_nis_cusum(
     est = np.zeros((n, 2), dtype=np.float64)
     nis = np.zeros(n, dtype=np.float64)
     innov_norm = np.zeros(n, dtype=np.float64)
+    vec_cusum = np.zeros(n, dtype=np.float64)
+    vec_state = np.zeros(2, dtype=np.float64)
     est[0] = x[:2]
 
     # Estimate body yaw change from gyro z-axis (sign-agnostic magnitude -> speed-weighted heading)
@@ -76,9 +80,6 @@ def _run_ekf_nis_cusum(
             while j < len(t_imu) - 1 and t_imu[j + 1] <= t1:
                 id_t = max(1e-4, float(t_imu[j + 1] - t_imu[j]))
                 hdg += float(gyro_body[j, 2]) * id_t
-                # Longitudinal accel along vehicle forward axis projected to ENU
-                a_fwd = float(acc_body[j, 0]) - 0.0  # body x ~ forward
-                a_fwd = float(np.clip(a_fwd, -12.0, 12.0))
                 j += 1
         # Constant-velocity + bounded process noise (IMU-stabilized covariance)
         F = np.array([[1, 0, dt, 0], [0, 1, 0, dt], [0, 0, 1, 0], [0, 0, 0, 1]], dtype=np.float64)
@@ -93,8 +94,18 @@ def _run_ekf_nis_cusum(
         nis[k] = nis_k
         innov_norm[k] = float(np.linalg.norm(y))
 
-        # Gate update during spoof hold to prevent filter drag
-        if nis_k <= nis_thresh:
+        # Scalar speed-consistency CUSUM: compares EKF position-derived ground speed
+        # ||x[2:4]|| against independent u-blox Doppler speed (gnss_raw[:, 2]).
+        # Position ramps shift ||dx/dt|| while true Doppler speed stays unchanged.
+        speed_doppler = float(np.linalg.norm(v_gnss[k]))
+        speed_ekf = float(np.linalg.norm(x[2:4]))
+        spd_innov = abs(speed_ekf - speed_doppler)
+        vec_state[0] = vec_decay * vec_state[0] + (1.0 - vec_decay) * spd_innov
+        vec_cusum[k] = float(vec_state[0])
+
+        # Gate update during drift/step hold to prevent filter drag
+        vec_trip = (vec_thresh is not None) and (vec_cusum[k] > vec_thresh)
+        if nis_k <= nis_thresh and not vec_trip:
             K = P_pred @ H.T @ S_inv
             x = x_pred + K @ y
             I_KH = np.eye(4) - K @ H
@@ -111,8 +122,18 @@ def _run_ekf_nis_cusum(
         cusum[k] = float(np.mean(innov_norm[lo : k + 1]))
 
     score = np.maximum(nis / nis_thresh, cusum / cusum_thresh_m)
+    if vec_thresh is not None:
+        score = np.maximum(score, vec_cusum / vec_thresh)
     alert = score >= 1.0
-    return {"est": est, "nis": nis, "innov_norm": innov_norm, "cusum": cusum, "score": score, "alert": alert}
+    return {
+        "est": est,
+        "nis": nis,
+        "innov_norm": innov_norm,
+        "cusum": cusum,
+        "vec_cusum": vec_cusum,
+        "score": score,
+        "alert": alert,
+    }
 
 
 def main() -> None:
@@ -128,31 +149,38 @@ def main() -> None:
     t_acc = t_acc - t0
 
     z_enu = _latlon_to_enu(gnss_raw[:, 0], gnss_raw[:, 1])
-    speed = gnss_raw[:, 4]
-    bearing = np.radians(gnss_raw[:, 5])
-    v_enu = np.stack([speed * np.sin(bearing), speed * np.cos(bearing)], axis=1)
+    # Verified comma2k19 u-blox layout: col 2 = Doppler speed (m/s, 1.715 m/s RMSE vs fd),
+    # initialize EKF velocity direction from first finite-difference displacement.
+    speed_doppler = gnss_raw[:, 2]
+    d0 = z_enu[1] - z_enu[0]
+    dt0 = max(float(t_gnss[1] - t_gnss[0]), 1e-3)
+    v0_dir = d0 / max(float(np.linalg.norm(d0)), 1e-6)
+    v_enu = np.outer(speed_doppler, v0_dir)
 
     # 1. Clean real GNSS + IMU replay
     clean = _run_ekf_nis_cusum(t_gnss, z_enu, v_enu, t_acc, acc, gyro)
     clean_err = np.linalg.norm(clean["est"] - z_enu, axis=1)
+    # Calibrate speed-consistency CUSUM threshold strictly on clean pre-fault half (zero-leakage)
+    n = len(t_gnss)
+    atk_idx = n // 2
+    vec_thresh_clean = float(np.percentile(clean["vec_cusum"][20:atk_idx], 99.5)) * 1.15
     clean_res = {
         "n_gnss_epochs": int(len(t_gnss)),
         "n_imu_samples": int(len(t_acc)),
         "duration_s": round(float(t_gnss[-1] - t_gnss[0]), 2),
-        "mean_speed_mps": round(float(np.mean(speed)), 2),
+        "mean_speed_mps": round(float(np.mean(speed_doppler)), 2),
         "clean_ekf_vs_gnss_rmse_m": round(float(np.sqrt(np.mean(clean_err ** 2))), 3),
         "clean_nis_median": round(float(np.median(clean["nis"][1:])), 3),
         "clean_nis_p95": round(float(np.percentile(clean["nis"][1:], 95)), 3),
         "clean_alert_fpr": round(float(np.mean(clean["alert"])), 4),
+        "speed_cusum_thresh_mps": round(vec_thresh_clean, 3),
     }
 
-    # 2. Injected step & ramp spoofing sweeps (attack starts at 50% of trajectory)
-    n = len(t_gnss)
-    atk_idx = n // 2
+    # 2. Injected step & ramp calibration-drift sweeps (fault starts at 50% of trajectory)
     y_true = np.zeros(n, dtype=int)
     y_true[atk_idx:] = 1
 
-    def _sweep(kind: str, strengths: list[float]) -> list[dict[str, Any]]:
+    def _sweep(kind: str, strengths: list[float], use_vec_cusum: bool = False) -> list[dict[str, Any]]:
         rows = []
         for s in strengths:
             off = np.zeros((n, 2), dtype=np.float64)
@@ -161,7 +189,16 @@ def main() -> None:
             else:
                 dt_atk = t_gnss[atk_idx:] - t_gnss[atk_idx]
                 off[atk_idx:, 0] = s * dt_atk
-            out = _run_ekf_nis_cusum(t_gnss, z_enu, v_enu, t_acc, acc, gyro, spoof_offset=off)
+            out = _run_ekf_nis_cusum(
+                t_gnss,
+                z_enu,
+                v_enu,
+                t_acc,
+                acc,
+                gyro,
+                vec_thresh=(vec_thresh_clean if use_vec_cusum else None),
+                spoof_offset=off,
+            )
             alerts = out["alert"].astype(int)
             tp = int(((alerts == 1) & (y_true == 1)).sum())
             fp = int(((alerts == 1) & (y_true == 0)).sum())
@@ -182,12 +219,13 @@ def main() -> None:
         return rows
 
     payload = {
-        "schema_version": "1.0",
-        "data_mode": "REAL_RAW_UBLOX_GNSS_AND_IMU_WITH_INJECTED_SPOOF",
+        "schema_version": "3.0",
+        "data_mode": "REAL_RAW_UBLOX_GNSS_AND_IMU_WITH_INJECTED_DRIFT",
         "source_dataset": "comma2k19 Example_1 segment 40 (MIT license)",
         "clean_replay": clean_res,
-        "step_sweep_m": _sweep("step", [10.0, 20.0, 40.0, 80.0]),
-        "ramp_sweep_mps": _sweep("ramp", [0.5, 1.0, 2.0, 3.0]),
+        "step_sweep_m": _sweep("step", [10.0, 20.0, 40.0, 80.0], use_vec_cusum=False),
+        "ramp_sweep_mps": _sweep("ramp", [0.5, 1.0, 2.0, 3.0], use_vec_cusum=False),
+        "ramp_sweep_vec_cusum_mps": _sweep("ramp", [0.5, 1.0, 2.0, 3.0], use_vec_cusum=True),
     }
     out_path = ROOT / "outputs" / "real_gnss_imu_ekf_integrity.json"
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")

@@ -1,0 +1,10 @@
+{
+  "schema_version": "3.0",
+  "engine": "StreamingTelemetryQA (Python O(D) EKF + NIS + Leaky CUSUM + Flatline + Attribution)",
+  "n_channels": 4,
+  "n_samples_benchmarked": 3720,
+  "latency_p50_us": 52.97,
+  "latency_p95_us": 75.75,
+  "latency_p99_us": 103.51,
+  "throughput_khz": 17.64
+}

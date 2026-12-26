@@ -92,15 +92,21 @@ def test_env_drift_disjoint_calibration_and_clean_fpr_guardrail() -> None:
     res = evaluate_env_drift_suite(train_s, test_s, target_fpr=0.01, seeds=(101, 102))
     guardrail = res["held_out_clean_guardrail"]
     assert guardrail["nis_only_clean_fpr"] <= 0.05, f"NIS clean guardrail FPR too high: {guardrail}"
-    assert guardrail["nis_cusum_clean_fpr"] <= 0.20, f"CUSUM clean guardrail FPR too high: {guardrail}"
+    assert guardrail["nis_cusum_clean_fpr"] <= 0.06, f"CUSUM clean guardrail FPR too high: {guardrail}"
+
+    attr = res["fault_channel_attribution_acc"]
+    assert attr["step_bias"] >= 0.95
+    assert attr["slow_ramp"] >= 0.95
+    assert attr["variance_inflation"] >= 0.80
+    assert attr["flatline_stuck"] >= 0.95
 
     bench = res["fault_benchmark"]
     # NIS+CUSUM must strongly detect all 4 hardware fault modes and outperform Rolling Z-Score
     assert bench["step_bias"]["nis_cusum"]["roc_auc"] >= 0.95
-    assert bench["slow_ramp"]["nis_cusum"]["roc_auc"] >= 0.75
+    assert bench["slow_ramp"]["nis_cusum"]["roc_auc"] >= 0.78
     assert bench["variance_inflation"]["nis_cusum"]["roc_auc"] >= 0.95
-    assert bench["flatline_stuck"]["nis_cusum"]["roc_auc"] >= 0.90
-    assert bench["slow_ramp"]["nis_cusum"]["roc_auc"] > bench["slow_ramp"]["rolling_zscore"]["roc_auc"] + 0.20
+    assert bench["flatline_stuck"]["nis_cusum"]["roc_auc"] >= 0.95
+    assert bench["slow_ramp"]["nis_cusum"]["roc_auc"] > bench["slow_ramp"]["rolling_zscore"]["roc_auc"] + 0.25
 
 
 def test_inject_sensor_fault_flatline_zero_variance() -> None:
@@ -109,6 +115,39 @@ def test_inject_sensor_fault_flatline_zero_variance() -> None:
     assert mask.sum() == 50
     assert float(np.std(corrupted[100:150, 0])) < 1e-12
     assert np.allclose(corrupted[:100], base[:100])
+
+
+def test_streaming_telemetry_qa_step_and_flatline_attribution() -> None:
+    from disha.streaming_qa import StreamingTelemetryQA
+
+    eng = StreamingTelemetryQA(
+        channels=("temp", "rh", "pres", "wind"),
+        q_diag=np.full(4, 0.2),
+        r_diag=np.full(4, 0.2),
+        nis_thresh=16.0,
+        cusum_thresh=4.0,
+    )
+    rng = np.random.default_rng(7)
+    for _ in range(25):
+        r = eng.step(rng.normal(0.0, 0.3, size=4), gsd_scale_m=1.0)
+        assert not r.is_alert
+        assert r.hpl_est_m is not None and r.hpl_est_m > 0.0
+
+    # Inject huge step bias on channel 1 ("rh")
+    shock = np.array([0.0, 6.0, 0.0, 0.0])
+    r_shock = eng.step(shock)
+    assert r_shock.is_alert
+    assert r_shock.attributed_channel == "rh"
+
+    # Inject flatline on channel 2 ("pres")
+    eng.reset()
+    r_flat = None
+    for _ in range(8):
+        obs = rng.normal(0.0, 0.3, size=4)
+        obs[2] = 1.2345
+        r_flat = eng.step(obs)
+    assert r_flat is not None and r_flat.is_flatline and r_flat.is_alert
+    assert r_flat.attributed_channel == "pres"
 
 
 def test_cpp17_tercom_module_importable_and_fast() -> None:

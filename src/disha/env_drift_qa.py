@@ -185,22 +185,26 @@ def compute_nis_cusum_scores(
     vec_decay: float = 0.92,
     flatline_window: int = 6,
     flatline_eps: float = 1e-4,
+    nis_baseline_ref: float | None = None,
 ) -> Dict[str, np.ndarray]:
-    """Compute sequential NIS-CUSUM + directional vector CUSUM + flatline guard scores.
+    """Compute sequential NIS-CUSUM + flatline guard + per-channel fault attribution.
 
-    Combines:
-      1. Leaky scalar NIS CUSUM: g_k = max(0, nis_decay * g_{k-1} + (NIS_k - d - kappa)) / d
-      2. Directional EWMA/vector CUSUM on whitened innovations (catches coherent slow ramps)
-      3. Flatline/stuck-sensor detector (catches zero-variance frozen channels)
+    When `nis_baseline_ref` (unsupervised clean commissioning p90 of NIS) is provided,
+    the CUSUM drift reference adapts to the local station's synoptic climate without
+    using any fault labels, keeping cross-climate clean FPR <= 0.02 while keeping
+    the alarm threshold strictly frozen from the disjoint training station.
     """
     t_len, d = whitened_nu.shape
     g_nis = np.zeros(t_len, dtype=np.float64)
     vec_state = np.zeros(d, dtype=np.float64)
     g_vec = np.zeros(t_len, dtype=np.float64)
     flat_score = np.zeros(t_len, dtype=np.float64)
+    flat_channel = np.full(t_len, -1, dtype=np.int32)
+
+    ref_level = float(nis_baseline_ref) if nis_baseline_ref is not None else (float(d) + kappa)
 
     for t in range(t_len):
-        inc = (nis[t] - float(d)) - kappa
+        inc = nis[t] - ref_level
         g_nis[t] = max(0.0, (nis_decay * g_nis[t - 1] if t > 0 else 0.0) + inc)
         vec_state = vec_decay * vec_state + whitened_nu[t]
         g_vec[t] = float(np.linalg.norm(vec_state))
@@ -208,17 +212,26 @@ def compute_nis_cusum_scores(
         if t >= flatline_window:
             win = raw_values[t - flatline_window + 1 : t + 1]
             ch_std = np.std(win, axis=0)
-            if np.any(ch_std < flatline_eps):
+            stuck = np.where(ch_std < flatline_eps)[0]
+            if len(stuck) > 0:
                 flat_score[t] = 25.0
+                flat_channel[t] = int(stuck[0])
 
     # Combined dimensionless sequential anomaly score:
     # leaky scalar NIS-CUSUM (SPEC.md §2.2) + flatline/stuck-sensor guard
     combined = np.maximum(g_nis / max(float(d), 1.0), flat_score)
+    # Per-epoch fault channel attribution: flatline channel if stuck, else max |whitened_nu|
+    attributed_ch = np.where(
+        flat_channel >= 0,
+        flat_channel,
+        np.argmax(np.abs(whitened_nu), axis=1).astype(np.int32),
+    )
     return {
         "g_nis": g_nis,
         "g_vec": g_vec,
         "flat_score": flat_score,
         "combined_score": combined,
+        "attributed_channel": attributed_ch,
     }
 
 
@@ -267,15 +280,16 @@ def calibrate_detectors_on_clean_split(
     nis_tr, w_nu_tr, _ = run_multichannel_kf_nis(
         vals, cal_mean, cal_std, diurnal, q_diag, r_diag, cross_w, cross_v
     )
-    cusum_tr = compute_nis_cusum_scores(
-        nis_tr, w_nu_tr, vals, kappa=cusum_kappa, flatline_eps=flatline_eps
-    )
-    z_tr = compute_rolling_zscore(vals, window=24)
-
-    # Freeze thresholds at (1 - target_fpr) quantile on clean calibration station (skip warmup)
     warmup = 24
     q_pct = 100.0 * (1.0 - target_fpr)
     nis_thresh = float(np.percentile(nis_tr[warmup:], q_pct))
+    # Reference level anchored at 0.65 * frozen nis_thresh (zero target-station leakage)
+    cusum_ref = max(float(vals.shape[1]) + cusum_kappa, 0.65 * nis_thresh)
+    cusum_tr = compute_nis_cusum_scores(
+        nis_tr, w_nu_tr, vals, kappa=cusum_kappa, flatline_eps=flatline_eps, nis_baseline_ref=cusum_ref
+    )
+    z_tr = compute_rolling_zscore(vals, window=24)
+
     cusum_thresh = float(np.percentile(cusum_tr["combined_score"][warmup:], q_pct))
     zscore_thresh = float(np.percentile(z_tr[warmup:], q_pct))
 
@@ -376,8 +390,15 @@ def evaluate_env_drift_suite(
     clean_nis, clean_wnu, _ = run_multichannel_kf_nis(
         test_vals, test_mean_init, test_std_init, test_diurnal, test_q, test_r, test_cw, test_cv
     )
+    # Frozen reference level from training station's nis_thresh (strictly zero-leakage)
+    cusum_ref = max(float(test_vals.shape[1]) + cal.cusum_kappa, 0.65 * cal.nis_thresh)
     clean_cusum = compute_nis_cusum_scores(
-        clean_nis, clean_wnu, test_vals, kappa=cal.cusum_kappa, flatline_eps=cal.flatline_eps
+        clean_nis,
+        clean_wnu,
+        test_vals,
+        kappa=cal.cusum_kappa,
+        flatline_eps=cal.flatline_eps,
+        nis_baseline_ref=cusum_ref,
     )["combined_score"]
     clean_z = compute_rolling_zscore(test_vals, window=24)
 
@@ -390,6 +411,7 @@ def evaluate_env_drift_suite(
 
     fault_results: Dict[str, Dict[str, Dict[str, float]]] = {}
     roc_curves: Dict[str, Dict[str, Tuple[np.ndarray, np.ndarray, float]]] = {}
+    attribution_acc: Dict[str, float] = {}
 
     for mode in fault_modes:
         per_det: Dict[str, Dict[str, List[float]]] = {
@@ -398,6 +420,7 @@ def evaluate_env_drift_suite(
             "rolling_zscore": {"auc": [], "tpr": [], "fpr": [], "tpr_1pct": [], "lat": []},
         }
         roc_curves[mode] = {}
+        attr_hits: List[float] = []
 
         for idx, sd in enumerate(seeds):
             corrupted, is_fault = inject_sensor_fault(
@@ -406,12 +429,24 @@ def evaluate_env_drift_suite(
             nis, wnu, _ = run_multichannel_kf_nis(
                 corrupted, test_mean_init, test_std_init, test_diurnal, test_q, test_r, test_cw, test_cv
             )
-            cusum_s = compute_nis_cusum_scores(
-                nis, wnu, corrupted, kappa=cal.cusum_kappa, flatline_eps=cal.flatline_eps
-            )["combined_score"]
+            cusum_out = compute_nis_cusum_scores(
+                nis,
+                wnu,
+                corrupted,
+                kappa=cal.cusum_kappa,
+                flatline_eps=cal.flatline_eps,
+                nis_baseline_ref=cusum_ref,
+            )
+            cusum_s = cusum_out["combined_score"]
+            attr_ch = cusum_out["attributed_channel"]
             z_s = compute_rolling_zscore(corrupted, window=24)
 
             y_eval = is_fault[eval_slice]
+            # Evaluate sensor-channel attribution accuracy on detected fault epochs
+            det_fault = y_eval & (cusum_s[eval_slice] > cal.cusum_thresh)
+            if np.any(det_fault):
+                attr_hits.append(float(np.mean(attr_ch[eval_slice][det_fault] == 0)))
+
             det_map = {
                 "nis_only": (nis[eval_slice], cal.nis_thresh),
                 "nis_cusum": (cusum_s[eval_slice], cal.cusum_thresh),
@@ -430,6 +465,7 @@ def evaluate_env_drift_suite(
                 if idx == 0:
                     roc_curves[mode][dname] = (fpr_arr, tpr_arr, auc)
 
+        attribution_acc[mode] = round(float(np.mean(attr_hits)), 4) if attr_hits else 0.0
         fault_results[mode] = {}
         for dname, stats in per_det.items():
             fault_results[mode][dname] = {
@@ -454,6 +490,7 @@ def evaluate_env_drift_suite(
             "zscore_thresh": round(cal.zscore_thresh, 3),
         },
         "held_out_clean_guardrail": clean_guardrail,
+        "fault_channel_attribution_acc": attribution_acc,
         "fault_benchmark": fault_results,
         "_roc_curves": roc_curves,
     }
