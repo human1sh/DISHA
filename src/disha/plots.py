@@ -82,7 +82,7 @@ def plot_gpsjam_india(
     cbar = fig.colorbar(sc, ax=axes.tolist(), fraction=0.02, pad=0.02)
     cbar.set_label("Aircraft low-NACp fraction (%)", color=TEXT, fontsize=9)
     cbar.ax.tick_params(colors=MUTED, labelsize=8)
-    fig.suptitle("Real GNSS Interference Corridors Over India (gpsjam.org H3-res-4)", color=TEXT, fontsize=13, fontweight="bold")
+    fig.suptitle("Real RF Interference (RFI) Corridors Over India — Civil Aviation & EO Downlinks (gpsjam.org H3-res-4)", color=TEXT, fontsize=12.5, fontweight="bold")
     fig.savefig(out_path, dpi=180, facecolor=BG)
     plt.close(fig)
 
@@ -185,13 +185,13 @@ def plot_ekf_tercom_tracking(
     _style_ax(ax0)
     extent = [patch.e_min / 1000.0, patch.e_max / 1000.0, patch.n_min / 1000.0, patch.n_max / 1000.0]
     ax0.imshow(patch.elev, cmap="cividis", origin="upper", extent=extent, alpha=0.72)
-    ax0.plot(sc.true_e / 1000.0, sc.true_n / 1000.0, color=GREEN, lw=2.2, label="True flight")
+    ax0.plot(sc.true_e / 1000.0, sc.true_n / 1000.0, color=GREEN, lw=2.2, label="True trajectory")
     valid = np.isfinite(sc.gnss_e) & np.isfinite(sc.gnss_n)
-    ax0.plot(sc.gnss_e[valid] / 1000.0, sc.gnss_n[valid] / 1000.0, color=RED, lw=1.1, ls=":", alpha=0.8, label="Spoofed GNSS")
-    ax0.plot(tercom_out["est_e"] / 1000.0, tercom_out["est_n"] / 1000.0, color=CYAN, lw=1.8, label="DISHA TERCOM")
+    ax0.plot(sc.gnss_e[valid] / 1000.0, sc.gnss_n[valid] / 1000.0, color=RED, lw=1.1, ls=":", alpha=0.8, label="Drifted GNSS")
+    ax0.plot(tercom_out["est_e"] / 1000.0, tercom_out["est_n"] / 1000.0, color=CYAN, lw=1.8, label="DISHA Terrain-Ref")
     ax0.set_xlabel("East (km)")
     ax0.set_ylabel("North (km)")
-    ax0.set_title(f"{patch.name.replace('_', ' ').title()} · {sc.attack_type.upper()} spoof", fontsize=10.5)
+    ax0.set_title(f"{patch.name.replace('_', ' ').title()} · {sc.attack_type.upper()} drift", fontsize=10.5)
     ax0.legend(loc="lower left", fontsize=7.5, facecolor=BG, edgecolor=GRID, labelcolor=TEXT)
 
     # Panel 2: Horizontal error vs time with P50/P90 uncertainty envelope
@@ -205,29 +205,29 @@ def plot_ekf_tercom_tracking(
 
     ax1 = axes[1]
     _style_ax(ax1)
-    ax1.axvspan(sc.attack_start, sc.attack_end, color=RED, alpha=0.12, label="Spoof window")
+    ax1.axvspan(sc.attack_start, sc.attack_end, color=RED, alpha=0.12, label="Drift/RFI window")
     ax1.plot(t, err_gnss, color=RED, lw=1.2, alpha=0.75, label="Raw GNSS err")
-    ax1.plot(t, err_ins, color=AMBER, lw=1.4, ls="--", label="Pure INS drift")
-    ax1.plot(t, err_tercom, color=CYAN, lw=1.8, label="DISHA TERCOM err")
-    ax1.fill_between(t, 0, tercom_out["p90_r"], color=CYAN, alpha=0.18, label="TERCOM P90 envelope")
+    ax1.plot(t, err_ins, color=AMBER, lw=1.4, ls="--", label="Pure IMU dead-reckoning")
+    ax1.plot(t, err_tercom, color=CYAN, lw=1.8, label="DISHA recovered err")
+    ax1.fill_between(t, 0, tercom_out["p90_r"], color=CYAN, alpha=0.18, label="Calibrated P90 bound")
     ax1.set_xlabel("Time (s)")
     ax1.set_ylabel("Horizontal Error (m)")
-    ax1.set_title("Spoof Recovery & Calibrated P90 Envelope", fontsize=10.5)
+    ax1.set_title("Drift Recovery & Calibrated P90 Bound", fontsize=10.5)
     ax1.legend(loc="upper left", fontsize=7.3, facecolor=BG, edgecolor=GRID, labelcolor=TEXT)
 
-    # Panel 3: EKF NIS spoof detector
+    # Panel 3: EKF NIS drift detector
     ax2 = axes[2]
     _style_ax(ax2)
     nis = np.nan_to_num(ekf_out["nis"], nan=0.0)
-    ax2.axvspan(sc.attack_start, sc.attack_end, color=RED, alpha=0.12, label="Attack ground truth")
+    ax2.axvspan(sc.attack_start, sc.attack_end, color=RED, alpha=0.12, label="Fault ground truth")
     ax2.semilogy(t, np.maximum(nis, 1e-2), color=VIOLET, lw=1.4, label="EKF NIS (d²)")
     ax2.axhline(11.83, color=AMBER, ls="--", lw=1.3, label="χ²₉₉.₇₃ threshold (11.83)")
     ax2.set_xlabel("Time (s)")
     ax2.set_ylabel("Normalized Innovation Squared (log)")
-    ax2.set_title("Real-Time Spoof Guard (NIS Test)", fontsize=10.5)
+    ax2.set_title("Real-Time Telemetry Drift Guard (NIS Test)", fontsize=10.5)
     ax2.legend(loc="upper right", fontsize=7.5, facecolor=BG, edgecolor=GRID, labelcolor=TEXT)
 
-    fig.suptitle("DISHA Closed-Loop Tracking: EKF Spoof Guard + CartoDEM TERCOM Particle Filter", color=TEXT, fontsize=12.5, fontweight="bold")
+    fig.suptitle("DISHA v3.0 Closed-Loop Geolocation QA: EKF Drift Guard + CartoDEM Particle Filter", color=TEXT, fontsize=12.5, fontweight="bold")
     fig.savefig(out_path, dpi=180, facecolor=BG)
     plt.close(fig)
 
@@ -279,20 +279,20 @@ def plot_roc_and_mc(
     ax0.plot([0, 1], [0, 1], color=MUTED, ls="--", lw=1.0, alpha=0.6)
     ax0.set_xlabel("False Positive Rate (FPR)")
     ax0.set_ylabel("True Positive Rate (TPR)")
-    ax0.set_title("Closed-Loop Spoof Detector ROC Curves", fontsize=10.5)
+    ax0.set_title("Closed-Loop Calibration-Drift & RFI Detector ROC", fontsize=10.5)
     ax0.legend(loc="lower right", fontsize=8.5, facecolor=BG, edgecolor=GRID, labelcolor=TEXT)
 
     ax1 = axes[1]
     _style_ax(ax1)
-    labels = ["Pure INS\n(20 seeds)", "DISHA Step\n(20 seeds)", "DISHA Ramp\n(20 seeds)", "DISHA Jam\n(20 seeds)"]
+    labels = ["Pure IMU\n(20 seeds)", "DISHA Step\n(20 seeds)", "DISHA Ramp\n(20 seeds)", "DISHA RFI\n(20 seeds)"]
     data = [mc_rmse["ins"], mc_rmse["step"], mc_rmse["ramp"], mc_rmse["jam"]]
     bp = ax1.boxplot(data, tick_labels=labels, patch_artist=True, medianprops=dict(color=TEXT, lw=1.6))
     for patch, col in zip(bp["boxes"], [RED, CYAN, GREEN, AMBER]):
         patch.set_facecolor(col)
         patch.set_alpha(0.75)
-    ax1.set_ylabel("Attack-Window Horizontal RMSE (m)")
+    ax1.set_ylabel("Fault-Window Horizontal RMSE (m)")
     ax1.set_title("20-Seed Monte Carlo Stability (Ladakh CartoDEM)", fontsize=10.5)
 
-    fig.suptitle("DISHA v2.0 Statistical Verification: Spoof ROC/AUC & Multi-Seed Drift Bounds", color=TEXT, fontsize=12.5, fontweight="bold")
+    fig.suptitle("DISHA v3.0 Statistical Verification: Calibration-Drift ROC/AUC & Multi-Seed Bounds", color=TEXT, fontsize=12.5, fontweight="bold")
     fig.savefig(out_path, dpi=180, facecolor=BG)
     plt.close(fig)

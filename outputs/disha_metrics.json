@@ -1,13 +1,10 @@
 {
   "project": "DISHA",
-  "version": "2.0.0",
-  "ps_alignment": [
-    "ADB-2025 PDS 36 (Spoofing-Resistant PNT)",
-    "ADB-2025 PDS 38 (GNSS-Independent PNT)"
-  ],
+  "version": "3.0.0",
+  "domain": "Satellite Geolocation Integrity & Environmental Sensor-Drift QA",
   "data_sources": {
     "terrain": "ISRO CartoDEM 30 m (Bhoonidhi: Ladakh N34E077, Arunachal N27E094 \u2014 steepest-relief ridge crops)",
-    "interference": "gpsjam.org daily H3-res-4 ADS-B NACp grids (India bbox)",
+    "rf_interference": "gpsjam.org daily H3-res-4 ADS-B NACp grids \u2014 Civil Aviation & EO Downlink RFI Monitoring (India bbox)",
     "rinex": "IGS MGEX RINEX 3.x (IISC Bengaluru, IITK Kanpur) + BRDM broadcast nav (GPS + NavIC/IRNSS), 2025-05-08 DOY 128"
   },
   "gpsjam_india": {
@@ -146,7 +143,7 @@
       "navic_loss_pct": 22.786
     }
   },
-  "spoof_tracking_ladakh_closed_loop": {
+  "drift_recovery_ladakh_closed_loop": {
     "step": {
       "spoof_tpr": 1.0,
       "spoof_fpr": 0.08,
@@ -261,48 +258,28 @@
     "scaling": [
       {
         "n_particles": 500,
-        "numpy_ms": 95.47,
-        "cpp_ms": 14.17,
-        "speedup": 6.74
+        "numpy_ms": 65.79,
+        "cpp_ms": 11.86,
+        "speedup": 5.55
       },
       {
         "n_particles": 1000,
-        "numpy_ms": 91.71,
-        "cpp_ms": 23.39,
-        "speedup": 3.92
+        "numpy_ms": 88.83,
+        "cpp_ms": 23.12,
+        "speedup": 3.84
       },
       {
         "n_particles": 2000,
-        "numpy_ms": 141.18,
-        "cpp_ms": 46.87,
-        "speedup": 3.01
+        "numpy_ms": 133.08,
+        "cpp_ms": 46.17,
+        "speedup": 2.88
       },
       {
         "n_particles": 5000,
-        "numpy_ms": 352.25,
-        "cpp_ms": 167.44,
-        "speedup": 2.1
+        "numpy_ms": 267.21,
+        "cpp_ms": 116.05,
+        "speedup": 2.3
       }
     ]
-  },
-  "real_rinex_stream_integrity": {
-    "IISC": {
-      "n_epochs": 2880,
-      "real_sat_count_median": 58.0,
-      "real_gps_mean": 9.19,
-      "real_navic_mean": 6.13,
-      "real_clean_fpr_at_3p5sigma": 0.0,
-      "injected_jam_tpr_at_3p5sigma": 1.0,
-      "injected_jam_roc_auc": 1.0
-    },
-    "IITK": {
-      "n_epochs": 2880,
-      "real_sat_count_median": 54.0,
-      "real_gps_mean": 10.33,
-      "real_navic_mean": 4.0,
-      "real_clean_fpr_at_3p5sigma": 0.0,
-      "injected_jam_tpr_at_3p5sigma": 1.0,
-      "injected_jam_roc_auc": 1.0
-    }
   }
 }

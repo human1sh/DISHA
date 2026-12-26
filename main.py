@@ -1,4 +1,4 @@
-"""End-to-end DISHA v2.0 pipeline: real Indian data -> space physics -> closed-loop EKF/TERCOM -> ROC/MC -> C++17 benchmark."""
+"""End-to-end DISHA v3.0 pipeline: real Indian data -> space physics -> closed-loop EKF/terrain filter -> ROC/MC -> C++17 benchmark."""
 
 from __future__ import annotations
 
@@ -193,18 +193,18 @@ def main() -> None:
 
     metrics = {
         "project": "DISHA",
-        "version": "2.0.0",
-        "ps_alignment": ["ADB-2025 PDS 36 (Spoofing-Resistant PNT)", "ADB-2025 PDS 38 (GNSS-Independent PNT)"],
+        "version": "3.0.0",
+        "domain": "Satellite Geolocation Integrity & Environmental Sensor-Drift QA",
         "data_sources": {
             "terrain": "ISRO CartoDEM 30 m (Bhoonidhi: Ladakh N34E077, Arunachal N27E094 — steepest-relief ridge crops)",
-            "interference": "gpsjam.org daily H3-res-4 ADS-B NACp grids (India bbox)",
+            "rf_interference": "gpsjam.org daily H3-res-4 ADS-B NACp grids — Civil Aviation & EO Downlink RFI Monitoring (India bbox)",
             "rinex": "IGS MGEX RINEX 3.x (IISC Bengaluru, IITK Kanpur) + BRDM broadcast nav (GPS + NavIC/IRNSS), 2025-05-08 DOY 128",
         },
         "gpsjam_india": gpsjam_summary,
         "rinex_stations": rinex_metrics,
         "ephemeris_counts": {"GPS": n_gps, "NavIC": n_navic},
         "canyon_visibility": region_vis_json,
-        "spoof_tracking_ladakh_closed_loop": attack_metrics,
+        "drift_recovery_ladakh_closed_loop": attack_metrics,
         "monte_carlo_20_seeds": mc_summary,
         "cpp_benchmark": {
             "likelihood_max_parity_err": max_parity_err,

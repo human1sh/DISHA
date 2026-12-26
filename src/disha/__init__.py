@@ -1,3 +1,3 @@
-"""DISHA: 50/50 Space-Segment x Ground-IMU Anti-Spoofing PNT & Terrain-Matched Tracking."""
+"""DISHA v3.0: Satellite Geolocation Integrity & Environmental Sensor-Drift QA."""
 
-__version__ = "1.0.0"
+__version__ = "3.0.0"

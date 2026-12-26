@@ -1,0 +1,120 @@
+{
+  "train_station": "IISC_Bengaluru_2025_05",
+  "test_station": "IITK_Kanpur_2025_05",
+  "channels": [
+    "temperature_c",
+    "relative_humidity_pct",
+    "surface_pressure_hpa",
+    "wind_speed_mps"
+  ],
+  "n_train_hours": 744,
+  "n_test_hours": 744,
+  "frozen_thresholds": {
+    "target_train_fpr": 0.01,
+    "nis_thresh": 21.877,
+    "cusum_kappa": 5.0,
+    "cusum_thresh": 7.088,
+    "zscore_thresh": 3.38
+  },
+  "held_out_clean_guardrail": {
+    "nis_only_clean_fpr": 0.0099,
+    "nis_cusum_clean_fpr": 0.1429,
+    "rolling_zscore_clean_fpr": 0.0198
+  },
+  "fault_benchmark": {
+    "step_bias": {
+      "nis_only": {
+        "roc_auc": 0.999,
+        "tpr": 0.9944,
+        "fpr": 0.0154,
+        "tpr_at_1pct_fpr": 0.9889,
+        "median_latency_hr": 0.0
+      },
+      "nis_cusum": {
+        "roc_auc": 0.9942,
+        "tpr": 1.0,
+        "fpr": 0.2716,
+        "tpr_at_1pct_fpr": 0.7778,
+        "median_latency_hr": 0.0
+      },
+      "rolling_zscore": {
+        "roc_auc": 0.4962,
+        "tpr": 0.0056,
+        "fpr": 0.0309,
+        "tpr_at_1pct_fpr": 0.0,
+        "median_latency_hr": 70.0
+      }
+    },
+    "slow_ramp": {
+      "nis_only": {
+        "roc_auc": 0.7861,
+        "tpr": 0.6722,
+        "fpr": 0.0154,
+        "tpr_at_1pct_fpr": 0.6722,
+        "median_latency_hr": 42.0
+      },
+      "nis_cusum": {
+        "roc_auc": 0.7826,
+        "tpr": 0.7278,
+        "fpr": 0.2809,
+        "tpr_at_1pct_fpr": 0.2778,
+        "median_latency_hr": 41.0
+      },
+      "rolling_zscore": {
+        "roc_auc": 0.4923,
+        "tpr": 0.0056,
+        "fpr": 0.0309,
+        "tpr_at_1pct_fpr": 0.0,
+        "median_latency_hr": 70.0
+      }
+    },
+    "variance_inflation": {
+      "nis_only": {
+        "roc_auc": 0.7932,
+        "tpr": 0.6278,
+        "fpr": 0.0185,
+        "tpr_at_1pct_fpr": 0.62,
+        "median_latency_hr": 0.0
+      },
+      "nis_cusum": {
+        "roc_auc": 0.9937,
+        "tpr": 0.9967,
+        "fpr": 0.2685,
+        "tpr_at_1pct_fpr": 0.8444,
+        "median_latency_hr": 0.0
+      },
+      "rolling_zscore": {
+        "roc_auc": 0.5475,
+        "tpr": 0.0111,
+        "fpr": 0.0278,
+        "tpr_at_1pct_fpr": 0.0022,
+        "median_latency_hr": 12.0
+      }
+    },
+    "flatline_stuck": {
+      "nis_only": {
+        "roc_auc": 0.8014,
+        "tpr": 0.6,
+        "fpr": 0.0154,
+        "tpr_at_1pct_fpr": 0.5889,
+        "median_latency_hr": 2.0
+      },
+      "nis_cusum": {
+        "roc_auc": 0.9743,
+        "tpr": 0.9833,
+        "fpr": 0.2685,
+        "tpr_at_1pct_fpr": 0.25,
+        "median_latency_hr": 3.0
+      },
+      "rolling_zscore": {
+        "roc_auc": 0.4676,
+        "tpr": 0.0056,
+        "fpr": 0.034,
+        "tpr_at_1pct_fpr": 0.0,
+        "median_latency_hr": 70.0
+      }
+    }
+  },
+  "schema_version": "3.0",
+  "data_source": "Real hourly station meteorological telemetry (Open-Meteo ERA5 archive, May 2025)"
+}

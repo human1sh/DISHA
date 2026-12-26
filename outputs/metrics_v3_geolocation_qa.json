@@ -1,0 +1,305 @@
+{
+  "schema_version": "3.0",
+  "module": "DISHA EO Geolocation Integrity & Orthorectification QA",
+  "off_nadir_deg": 15.0,
+  "gsd_list_m": [
+    1.0,
+    5.0,
+    10.0
+  ],
+  "cartodem_terrain_slopes": {
+    "ladakh_ridge": {
+      "mean_slope_deg": 26.15,
+      "p90_slope_deg": 44.03,
+      "elev_min_m": 3067.0,
+      "elev_max_m": 6455.0
+    },
+    "arunachal_valley": {
+      "mean_slope_deg": 28.49,
+      "p90_slope_deg": 43.21,
+      "elev_min_m": 45.6,
+      "elev_max_m": 2814.4
+    }
+  },
+  "rinex_station_budgets": {
+    "IISC00IND": {
+      "station": "IISC00IND",
+      "lat_deg": 13.0212,
+      "lon_deg": 77.5704,
+      "height_m": 843.7,
+      "n_epochs": 2880,
+      "median_total_sats": 58.0,
+      "mean_cn0_dbhz": 39.56,
+      "p10_cn0_dbhz": 30.59,
+      "clean_stream_fpr": 0.0,
+      "horiz_budget_p50_m": 2.394,
+      "horiz_budget_p95_m": 2.481,
+      "vert_budget_p95_m": 3.627,
+      "gsd_slas_15deg": [
+        {
+          "gsd_m": 1.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 2.571,
+          "p90_px": 2.641,
+          "p95_px": 2.665,
+          "max_px": 2.769,
+          "pass_1px_pct": 0.0,
+          "pass_3px_pct": 100.0,
+          "sla_1px_pass": false,
+          "sla_3px_pass": true
+        },
+        {
+          "gsd_m": 5.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 0.514,
+          "p90_px": 0.528,
+          "p95_px": 0.533,
+          "max_px": 0.554,
+          "pass_1px_pct": 100.0,
+          "pass_3px_pct": 100.0,
+          "sla_1px_pass": true,
+          "sla_3px_pass": true
+        },
+        {
+          "gsd_m": 10.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 0.257,
+          "p90_px": 0.264,
+          "p95_px": 0.266,
+          "max_px": 0.277,
+          "pass_1px_pct": 100.0,
+          "pass_3px_pct": 100.0,
+          "sla_1px_pass": true,
+          "sla_3px_pass": true
+        }
+      ]
+    },
+    "IITK00IND": {
+      "station": "IITK00IND",
+      "lat_deg": 26.5214,
+      "lon_deg": 80.2321,
+      "height_m": 70.2,
+      "n_epochs": 2880,
+      "median_total_sats": 54.0,
+      "mean_cn0_dbhz": 41.63,
+      "p10_cn0_dbhz": 33.6,
+      "clean_stream_fpr": 0.0,
+      "horiz_budget_p50_m": 2.125,
+      "horiz_budget_p95_m": 2.208,
+      "vert_budget_p95_m": 3.228,
+      "gsd_slas_15deg": [
+        {
+          "gsd_m": 1.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 2.282,
+          "p90_px": 2.348,
+          "p95_px": 2.372,
+          "max_px": 2.473,
+          "pass_1px_pct": 0.0,
+          "pass_3px_pct": 100.0,
+          "sla_1px_pass": false,
+          "sla_3px_pass": true
+        },
+        {
+          "gsd_m": 5.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 0.456,
+          "p90_px": 0.47,
+          "p95_px": 0.474,
+          "max_px": 0.495,
+          "pass_1px_pct": 100.0,
+          "pass_3px_pct": 100.0,
+          "sla_1px_pass": true,
+          "sla_3px_pass": true
+        },
+        {
+          "gsd_m": 10.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 0.228,
+          "p90_px": 0.235,
+          "p95_px": 0.237,
+          "max_px": 0.247,
+          "pass_1px_pct": 100.0,
+          "pass_3px_pct": 100.0,
+          "sla_1px_pass": true,
+          "sla_3px_pass": true
+        }
+      ]
+    }
+  },
+  "closed_loop_geolocation_integrity": {
+    "step_bias": {
+      "label": "Step Calibration Offset",
+      "stanford_hal_50m": {
+        "n_epochs": 360,
+        "alert_limit_m": 50.0,
+        "cep50_m": 6.48,
+        "r95_m": 36.796,
+        "p99_m": 40.912,
+        "max_err_m": 43.94,
+        "mean_hpl_m": 25.538,
+        "availability_pct": 96.11,
+        "nominal_epochs": 346,
+        "unavailable_epochs": 14,
+        "mi_epochs": 0,
+        "hmi_epochs": 0
+      },
+      "gsd_slas_15deg": [
+        {
+          "gsd_m": 1.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 6.48,
+          "p90_px": 24.204,
+          "p95_px": 36.796,
+          "max_px": 43.94,
+          "pass_1px_pct": 1.11,
+          "pass_3px_pct": 15.56,
+          "sla_1px_pass": false,
+          "sla_3px_pass": false
+        },
+        {
+          "gsd_m": 5.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 1.296,
+          "p90_px": 4.841,
+          "p95_px": 7.359,
+          "max_px": 8.788,
+          "pass_1px_pct": 39.44,
+          "pass_3px_pct": 78.06,
+          "sla_1px_pass": false,
+          "sla_3px_pass": false
+        },
+        {
+          "gsd_m": 10.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 0.648,
+          "p90_px": 2.42,
+          "p95_px": 3.68,
+          "max_px": 4.394,
+          "pass_1px_pct": 65.56,
+          "pass_3px_pct": 91.67,
+          "sla_1px_pass": false,
+          "sla_3px_pass": false
+        }
+      ]
+    },
+    "gradual_ramp": {
+      "label": "Gradual Clock/Ephemeris Drift",
+      "stanford_hal_50m": {
+        "n_epochs": 360,
+        "alert_limit_m": 50.0,
+        "cep50_m": 6.468,
+        "r95_m": 36.006,
+        "p99_m": 41.496,
+        "max_err_m": 44.4,
+        "mean_hpl_m": 24.854,
+        "availability_pct": 95.0,
+        "nominal_epochs": 337,
+        "unavailable_epochs": 18,
+        "mi_epochs": 5,
+        "hmi_epochs": 0
+      },
+      "gsd_slas_15deg": [
+        {
+          "gsd_m": 1.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 6.468,
+          "p90_px": 23.941,
+          "p95_px": 36.006,
+          "max_px": 44.4,
+          "pass_1px_pct": 0.83,
+          "pass_3px_pct": 15.0,
+          "sla_1px_pass": false,
+          "sla_3px_pass": false
+        },
+        {
+          "gsd_m": 5.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 1.294,
+          "p90_px": 4.788,
+          "p95_px": 7.201,
+          "max_px": 8.88,
+          "pass_1px_pct": 38.89,
+          "pass_3px_pct": 80.83,
+          "sla_1px_pass": false,
+          "sla_3px_pass": false
+        },
+        {
+          "gsd_m": 10.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 0.647,
+          "p90_px": 2.394,
+          "p95_px": 3.601,
+          "max_px": 4.44,
+          "pass_1px_pct": 64.44,
+          "pass_3px_pct": 92.22,
+          "sla_1px_pass": false,
+          "sla_3px_pass": false
+        }
+      ]
+    },
+    "rfi_outage": {
+      "label": "RF Interference Outage",
+      "stanford_hal_50m": {
+        "n_epochs": 360,
+        "alert_limit_m": 50.0,
+        "cep50_m": 6.306,
+        "r95_m": 36.796,
+        "p99_m": 40.912,
+        "max_err_m": 43.94,
+        "mean_hpl_m": 24.423,
+        "availability_pct": 96.11,
+        "nominal_epochs": 346,
+        "unavailable_epochs": 14,
+        "mi_epochs": 0,
+        "hmi_epochs": 0
+      },
+      "gsd_slas_15deg": [
+        {
+          "gsd_m": 1.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 6.306,
+          "p90_px": 24.204,
+          "p95_px": 36.796,
+          "max_px": 43.94,
+          "pass_1px_pct": 1.11,
+          "pass_3px_pct": 15.56,
+          "sla_1px_pass": false,
+          "sla_3px_pass": false
+        },
+        {
+          "gsd_m": 5.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 1.261,
+          "p90_px": 4.841,
+          "p95_px": 7.359,
+          "max_px": 8.788,
+          "pass_1px_pct": 40.56,
+          "pass_3px_pct": 78.06,
+          "sla_1px_pass": false,
+          "sla_3px_pass": false
+        },
+        {
+          "gsd_m": 10.0,
+          "off_nadir_deg": 15.0,
+          "p50_px": 0.631,
+          "p90_px": 2.42,
+          "p95_px": 3.68,
+          "max_px": 4.394,
+          "pass_1px_pct": 66.94,
+          "pass_3px_pct": 91.67,
+          "sla_1px_pass": false,
+          "sla_3px_pass": false
+        }
+      ]
+    }
+  },
+  "eo_rpc_reference_comparison": {
+    "unmitigated_rpc_err_m": 56.0,
+    "pixel_shift_at_1m_gsd": 56.0,
+    "pixel_shift_at_5m_gsd": 11.2,
+    "pixel_shift_at_10m_gsd": 5.6,
+    "disha_gradual_drift_p95_m": 36.006,
+    "disha_gradual_drift_hmi": 0
+  }
+}

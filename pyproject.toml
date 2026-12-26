@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "disha"
-version = "1.0.0"
-description = "DISHA: 50/50 Space-Segment x Ground-IMU Anti-Spoofing PNT & Terrain-Matched Tracking"
+version = "3.0.0"
+description = "DISHA v3.0: Satellite Geolocation Integrity & Environmental Sensor-Drift QA"
 requires-python = ">=3.10"
 dependencies = [
     "numpy",
