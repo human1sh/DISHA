@@ -3,7 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
-data/
+data/*
 !data/env_telemetry/
 !data/env_telemetry/*.csv
 cpp/build/
