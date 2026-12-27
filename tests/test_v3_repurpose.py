@@ -29,7 +29,7 @@ from disha.geolocation_qa import (  # noqa: E402
 
 
 def test_version_is_v3() -> None:
-    assert disha.__version__ == "3.0.0"
+    assert disha.__version__ == "3.1.0"
 
 
 def test_gsd_shift_projection_exact_formula() -> None:
@@ -148,6 +148,44 @@ def test_streaming_telemetry_qa_step_and_flatline_attribution() -> None:
         r_flat = eng.step(obs)
     assert r_flat is not None and r_flat.is_flatline and r_flat.is_alert
     assert r_flat.attributed_channel == "pres"
+
+
+def test_isro_liss3_radiometric_qa_zero_fpr_and_attribution() -> None:
+    from disha.radiometric_qa import evaluate_isro_radiometric_suite, load_isro_liss3_csv
+
+    d = ROOT / "data" / "isro_liss3"
+    tr = load_isro_liss3_csv(d / "ladakh_ridge_liss3.csv", "Ladakh")
+    te = load_isro_liss3_csv(d / "arunachal_valley_liss3.csv", "Arunachal")
+    res = evaluate_isro_radiometric_suite(tr, te, target_fpr=0.01, seeds=(101, 102))
+
+    assert res["held_out_clean_guardrail"]["nis_cusum_clean_fpr"] <= 0.02
+    assert res["band_attribution_acc"]["gain_step_offset"] >= 0.90
+    assert res["band_attribution_acc"]["stuck_band_flatline"] >= 0.95
+    bench = res["fault_benchmark"]
+    assert bench["gain_step_offset"]["nis_cusum"]["roc_auc"] >= 0.85
+    assert bench["thermal_gain_ramp"]["nis_cusum"]["roc_auc"] >= 0.80
+    assert bench["nedt_noise_inflation"]["nis_cusum"]["roc_auc"] >= 0.85
+    assert bench["stuck_band_flatline"]["nis_cusum"]["roc_auc"] >= 0.95
+
+
+def test_2d_ortho_shift_map_and_attitude_jitter() -> None:
+    from disha.data_io import DemPatch
+    from disha.geolocation_qa import attitude_jitter_to_ground_m, compute_2d_ortho_shift_map
+
+    # 1.5 arcsec at 505 km nadir ~ 3.67 m; at 15 deg off-nadir ~ 3.94 m
+    g_nadir = attitude_jitter_to_ground_m(1.5, orbit_alt_km=505.0, off_nadir_deg=0.0)
+    g_off = attitude_jitter_to_ground_m(1.5, orbit_alt_km=505.0, off_nadir_deg=15.0)
+    assert 3.5 < g_nadir < 3.9
+    assert g_off > g_nadir
+
+    x = np.linspace(-1000.0, 1000.0, 41)
+    xx, yy = np.meshgrid(x, x)
+    elev = 2000.0 + 150.0 * np.sin(xx / 300.0) + 120.0 * np.cos(yy / 300.0)
+    patch = DemPatch("syn", elev, 34.0, 34.02, 77.0, 77.02, -1000.0, 1000.0, -1000.0, 1000.0, 50.0, 50.0, 34.01, 77.01, -32.0)
+    out = compute_2d_ortho_shift_map(patch, gsd_m=5.0)
+    assert out["shape"] == [41, 41]
+    assert out["p95_px"] >= out["p50_px"] > 0.0
+    assert 0.0 <= out["pass_3px_area_pct"] <= 100.0
 
 
 def test_cpp17_tercom_module_importable_and_fast() -> None:

@@ -1,0 +1,113 @@
+{
+  "schema_version": "3.1",
+  "sensor": "ISRO Resourcesat-2 LISS-3 (23.5 m, 4-band VNIR+SWIR)",
+  "train_scene": "ISRO_LISS3_Ladakh_Ridge",
+  "test_scene": "ISRO_LISS3_Arunachal_Valley",
+  "bands": [
+    "b2_green_dn",
+    "b3_red_dn",
+    "b4_nir_dn",
+    "b5_swir_dn"
+  ],
+  "target_fault_band": "b4_nir_dn",
+  "frozen_thresholds": {
+    "target_train_fpr": 0.01,
+    "nis_thresh": 17.517,
+    "cusum_ref": 11.386,
+    "cusum_thresh": 1.771,
+    "zscore_thresh": 3.69
+  },
+  "held_out_clean_guardrail": {
+    "nis_only_clean_fpr": 0.0,
+    "nis_cusum_clean_fpr": 0.0,
+    "rolling_zscore_clean_fpr": 0.0048
+  },
+  "band_attribution_acc": {
+    "gain_step_offset": 0.9592,
+    "thermal_gain_ramp": 0.9487,
+    "nedt_noise_inflation": 0.8032,
+    "stuck_band_flatline": 1.0
+  },
+  "fault_benchmark": {
+    "gain_step_offset": {
+      "nis_only": {
+        "roc_auc": 0.9171,
+        "tpr": 0.1444,
+        "fpr": 0.0,
+        "median_latency_scanlines": 0.0
+      },
+      "nis_cusum": {
+        "roc_auc": 0.9025,
+        "tpr": 0.2722,
+        "fpr": 0.0,
+        "median_latency_scanlines": 0.0
+      },
+      "rolling_zscore": {
+        "roc_auc": 0.5213,
+        "tpr": 0.0111,
+        "fpr": 0.0125,
+        "median_latency_scanlines": 0.0
+      }
+    },
+    "thermal_gain_ramp": {
+      "nis_only": {
+        "roc_auc": 0.8013,
+        "tpr": 0.0778,
+        "fpr": 0.0,
+        "median_latency_scanlines": 84.0
+      },
+      "nis_cusum": {
+        "roc_auc": 0.8197,
+        "tpr": 0.2167,
+        "fpr": 0.0042,
+        "median_latency_scanlines": 85.0
+      },
+      "rolling_zscore": {
+        "roc_auc": 0.5156,
+        "tpr": 0.0056,
+        "fpr": 0.0125,
+        "median_latency_scanlines": 156.0
+      }
+    },
+    "nedt_noise_inflation": {
+      "nis_only": {
+        "roc_auc": 0.8007,
+        "tpr": 0.1967,
+        "fpr": 0.0,
+        "median_latency_scanlines": 2.0
+      },
+      "nis_cusum": {
+        "roc_auc": 0.8956,
+        "tpr": 0.4844,
+        "fpr": 0.0008,
+        "median_latency_scanlines": 2.0
+      },
+      "rolling_zscore": {
+        "roc_auc": 0.5429,
+        "tpr": 0.0156,
+        "fpr": 0.0042,
+        "median_latency_scanlines": 1.0
+      }
+    },
+    "stuck_band_flatline": {
+      "nis_only": {
+        "roc_auc": 0.4967,
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "median_latency_scanlines": null
+      },
+      "nis_cusum": {
+        "roc_auc": 0.9939,
+        "tpr": 0.9778,
+        "fpr": 0.0,
+        "median_latency_scanlines": 4.0
+      },
+      "rolling_zscore": {
+        "roc_auc": 0.4351,
+        "tpr": 0.0056,
+        "fpr": 0.0125,
+        "median_latency_scanlines": 156.0
+      }
+    }
+  }
+}

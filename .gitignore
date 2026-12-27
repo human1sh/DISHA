@@ -6,6 +6,8 @@ __pycache__/
 data/*
 !data/env_telemetry/
 !data/env_telemetry/*.csv
+!data/isro_liss3/
+!data/isro_liss3/*.csv
 cpp/build/
 *.so
 *.log

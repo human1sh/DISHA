@@ -1,3 +1,3 @@
-"""DISHA v3.0: Satellite Geolocation Integrity & Environmental Sensor-Drift QA."""
+"""DISHA v3.1: Sovereign ISRO Satellite Geolocation, Radiometric Cal/Val & Atmospheric Integrity QA."""
 
-__version__ = "3.0.0"
+__version__ = "3.1.0"

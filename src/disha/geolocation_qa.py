@@ -44,6 +44,58 @@ def compute_dem_slope_deg(patch: DemPatch) -> np.ndarray:
     return np.degrees(np.arctan(grad_mag))
 
 
+def attitude_jitter_to_ground_m(
+    jitter_arcsec: float,
+    orbit_alt_km: float = 505.0,
+    off_nadir_deg: float = 15.0,
+) -> float:
+    """Map LEO satellite attitude pointing jitter (arcsec) to ground shift (m) at off-nadir angle."""
+    rad = math.radians(jitter_arcsec / 3600.0)
+    cos_t = max(math.cos(math.radians(off_nadir_deg)), 0.1)
+    return float((orbit_alt_km * 1000.0 / (cos_t * cos_t)) * rad)
+
+
+def compute_2d_ortho_shift_map(
+    patch: DemPatch,
+    ephemeris_err_m: float = 2.48,
+    attitude_jitter_arcsec: float = 1.5,
+    dem_vert_err_m: float = 4.0,
+    orbit_alt_km: float = 505.0,
+    off_nadir_deg: float = 15.0,
+    gsd_m: float = 5.0,
+) -> Dict[str, object]:
+    """Compute a full 2D per-pixel EO orthorectification shift map over real CartoDEM 30 m."""
+    slope_deg = compute_dem_slope_deg(patch)
+    att_m = attitude_jitter_to_ground_m(attitude_jitter_arcsec, orbit_alt_km, off_nadir_deg)
+    horiz_m = math.hypot(ephemeris_err_m, att_m)
+
+    tan_theta = math.tan(math.radians(off_nadir_deg))
+    tan_alpha = np.tan(np.radians(np.clip(slope_deg, 0.0, 75.0)))
+    dz_eff = np.hypot(dem_vert_err_m, horiz_m * tan_alpha)
+    ground_err_map = np.hypot(horiz_m, dz_eff * tan_theta)
+    px_shift_map = ground_err_map / float(gsd_m)
+
+    return {
+        "patch_name": patch.name,
+        "shape": list(patch.elev.shape),
+        "gsd_m": float(gsd_m),
+        "off_nadir_deg": float(off_nadir_deg),
+        "orbit_alt_km": float(orbit_alt_km),
+        "ephemeris_err_m": float(ephemeris_err_m),
+        "attitude_jitter_arcsec": float(attitude_jitter_arcsec),
+        "attitude_ground_err_m": round(att_m, 3),
+        "combined_horiz_err_m": round(horiz_m, 3),
+        "p50_px": round(float(np.percentile(px_shift_map, 50)), 3),
+        "p90_px": round(float(np.percentile(px_shift_map, 90)), 3),
+        "p95_px": round(float(np.percentile(px_shift_map, 95)), 3),
+        "max_px": round(float(np.max(px_shift_map)), 3),
+        "pass_1px_area_pct": round(float(100.0 * np.mean(px_shift_map <= 1.0)), 2),
+        "pass_3px_area_pct": round(float(100.0 * np.mean(px_shift_map <= 3.0)), 2),
+        "_slope_deg": slope_deg,
+        "_px_shift_map": px_shift_map,
+    }
+
+
 def project_ground_error_m(
     horiz_err_m: np.ndarray | float,
     vert_err_m: np.ndarray | float,

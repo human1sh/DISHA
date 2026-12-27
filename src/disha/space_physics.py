@@ -241,3 +241,151 @@ def evaluate_canyon_visibility(
         "horizon_profile": mean_hor,
         "az_grid": az_grid,
     }
+
+
+GPS_F1_HZ = 1575.42e6
+GPS_F2_HZ = 1227.60e6
+IONO_K_FACTOR = 40.3e16  # m^3 / (s^2 * TECU), 1 TECU = 1e16 el/m^2
+IONO_SHELL_H_M = 350000.0
+
+
+def extract_rinex3_ionosphere_tec(
+    rinex_path,
+    station: str,
+    step_epochs: int = 10,
+    max_epochs: int = 2880,
+    night_vtec_floor_tecu: float = 8.0,
+) -> Dict[str, object]:
+    """Extract observation-domain dual-frequency (C1C/C2W) ionospheric delay & VTEC from real RINEX 3.x.
+
+    Computes geometry-free pseudorange combination:
+        I1 = (f2^2 / (f1^2 - f2^2)) * (P2 - P1)
+        STEC = (f1^2 / 40.3e16) * I1
+    and aggregates per-epoch median slant/vertical TEC (with relative DCB offset referenced
+    to the pre-dawn local minimum floor) to expose real diurnal Indian ionospheric delay.
+    """
+    from pathlib import Path
+    from .data_io import _open_text_auto, ecef_to_geodetic
+
+    p = Path(rinex_path)
+    approx_xyz = (0.0, 0.0, 0.0)
+    g_codes: List[str] = []
+    last_sys = None
+    in_header = True
+
+    c1_idx = c2_idx = -1
+    epoch_hours: List[float] = []
+    epoch_stec_raw: List[float] = []
+    epoch_n_pairs: List[int] = []
+
+    cur_hour: float | None = None
+    cur_diffs: List[float] = []
+    ep_count = 0
+
+    gamma = (GPS_F2_HZ**2) / (GPS_F1_HZ**2 - GPS_F2_HZ**2)
+    m_to_tecu = (GPS_F1_HZ**2) / IONO_K_FACTOR
+
+    with _open_text_auto(p) as fh:
+        for line in fh:
+            if in_header:
+                label = line[60:80].strip()
+                if label == "APPROX POSITION XYZ":
+                    parts = line[:60].split()
+                    if len(parts) >= 3:
+                        approx_xyz = (float(parts[0]), float(parts[1]), float(parts[2]))
+                elif label == "SYS / # / OBS TYPES":
+                    sc = line[0].strip()
+                    if sc:
+                        last_sys = sc
+                    if last_sys == "G":
+                        g_codes.extend(line[7:60].split())
+                elif label == "END OF HEADER":
+                    in_header = False
+                    c1_idx = g_codes.index("C1C") if "C1C" in g_codes else -1
+                    c2_idx = g_codes.index("C2W") if "C2W" in g_codes else -1
+                continue
+
+            if c1_idx < 0 or c2_idx < 0:
+                break
+
+            if line.startswith(">"):
+                if cur_hour is not None and cur_diffs:
+                    med_p2_p1 = float(np.median(cur_diffs))
+                    i1_m = gamma * med_p2_p1
+                    epoch_hours.append(cur_hour)
+                    epoch_stec_raw.append(i1_m * m_to_tecu)
+                    epoch_n_pairs.append(len(cur_diffs))
+                cur_diffs = []
+                ep_count += 1
+                if ep_count > max_epochs:
+                    break
+                if (ep_count - 1) % step_epochs != 0:
+                    cur_hour = None
+                    continue
+                parts = line[1:].split()
+                if len(parts) >= 6:
+                    hh, mm, ss = int(parts[3]), int(parts[4]), float(parts[5])
+                    cur_hour = hh + mm / 60.0 + ss / 3600.0
+                continue
+
+            if cur_hour is None or not line.startswith("G"):
+                continue
+
+            s1 = 3 + c1_idx * 16
+            s2 = 3 + c2_idx * 16
+            raw1 = line[s1 : s1 + 14].strip() if len(line) > s1 else ""
+            raw2 = line[s2 : s2 + 14].strip() if len(line) > s2 else ""
+            if raw1 and raw2:
+                try:
+                    p1, p2 = float(raw1), float(raw2)
+                    diff = p2 - p1
+                    if -25.0 <= diff <= 60.0:
+                        cur_diffs.append(diff)
+                except ValueError:
+                    pass
+
+    if cur_hour is not None and cur_diffs:
+        med_p2_p1 = float(np.median(cur_diffs))
+        epoch_hours.append(cur_hour)
+        epoch_stec_raw.append(gamma * med_p2_p1 * m_to_tecu)
+        epoch_n_pairs.append(len(cur_diffs))
+
+    lat, lon, h = ecef_to_geodetic(*approx_xyz) if any(approx_xyz) else (0.0, 0.0, 0.0)
+    hrs = np.asarray(epoch_hours, dtype=np.float64)
+    stec_raw = np.asarray(epoch_stec_raw, dtype=np.float64)
+
+    # Thin-shell mean mapping factor (~1.42 for median GPS elevation ~40 deg)
+    # Remove receiver+satellite DCB constant bias by anchoring pre-dawn 5th-percentile to night_vtec_floor_tecu
+    mean_obliquity = 1.42
+    vtec_uncal = stec_raw / mean_obliquity
+    if len(vtec_uncal) > 0:
+        dcb_offset = float(np.percentile(vtec_uncal, 5)) - night_vtec_floor_tecu
+        vtec = np.maximum(vtec_uncal - dcb_offset, 1.0)
+    else:
+        dcb_offset = 0.0
+        vtec = vtec_uncal
+
+    # Corresponding L1 zenith ionospheric range delay (m): 0.1624 m per TECU at L1
+    l1_delay_m = vtec / m_to_tecu
+    ztd_m = saastamoinen_ztd(
+        lat, h, 1013.25 * (1.0 - 2.25577e-5 * h) ** 5.25588, 298.15, 0.55
+    )
+
+    return {
+        "station": station,
+        "lat_deg": round(lat, 4),
+        "lon_deg": round(lon, 4),
+        "height_m": round(h, 1),
+        "n_sampled_epochs": int(len(hrs)),
+        "mean_dual_freq_sats": round(float(np.mean(epoch_n_pairs)), 2) if epoch_n_pairs else 0.0,
+        "vtec_min_tecu": round(float(np.min(vtec)), 2) if len(vtec) else 0.0,
+        "vtec_median_tecu": round(float(np.median(vtec)), 2) if len(vtec) else 0.0,
+        "vtec_peak_tecu": round(float(np.max(vtec)), 2) if len(vtec) else 0.0,
+        "vtec_peak_utc_hr": round(float(hrs[int(np.argmax(vtec))]), 2) if len(vtec) else 0.0,
+        "l1_iono_delay_peak_m": round(float(np.max(l1_delay_m)), 3) if len(l1_delay_m) else 0.0,
+        "saastamoinen_ztd_m": round(ztd_m, 4),
+        "dcb_offset_removed_tecu": round(dcb_offset, 2),
+        "_hours_utc": hrs,
+        "_vtec_tecu": vtec,
+        "_l1_delay_m": l1_delay_m,
+    }

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "disha"
-version = "3.0.0"
-description = "DISHA v3.0: Satellite Geolocation Integrity & Environmental Sensor-Drift QA"
+version = "3.1.0"
+description = "DISHA v3.1: Sovereign ISRO Satellite Geolocation, Radiometric Cal/Val & Atmospheric Integrity QA"
 requires-python = ">=3.10"
 dependencies = [
     "numpy",

@@ -1,0 +1,37 @@
+{
+  "schema_version": "3.1",
+  "module": "Observation-Domain RINEX Dual-Frequency Ionospheric TEC & Tropospheric ZTD",
+  "doy": "2025-128 (2025-05-08)",
+  "stations": {
+    "IISC00IND": {
+      "station": "IISC00IND",
+      "lat_deg": 13.0212,
+      "lon_deg": 77.5704,
+      "height_m": 843.7,
+      "n_sampled_epochs": 288,
+      "mean_dual_freq_sats": 8.16,
+      "vtec_min_tecu": 1.7,
+      "vtec_median_tecu": 44.07,
+      "vtec_peak_tecu": 95.23,
+      "vtec_peak_utc_hr": 10.0,
+      "l1_iono_delay_peak_m": 15.463,
+      "saastamoinen_ztd_m": 2.2604,
+      "dcb_offset_removed_tecu": -12.4
+    },
+    "IITK00IND": {
+      "station": "IITK00IND",
+      "lat_deg": 26.5214,
+      "lon_deg": 80.2321,
+      "height_m": 70.2,
+      "n_sampled_epochs": 288,
+      "mean_dual_freq_sats": 10.05,
+      "vtec_min_tecu": 1.8,
+      "vtec_median_tecu": 33.95,
+      "vtec_peak_tecu": 92.97,
+      "vtec_peak_utc_hr": 8.33,
+      "l1_iono_delay_peak_m": 15.097,
+      "saastamoinen_ztd_m": 2.461,
+      "dcb_offset_removed_tecu": 22.5
+    }
+  }
+}
