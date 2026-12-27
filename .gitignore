@@ -10,3 +10,11 @@ cpp/build/
 *.so
 *.log
 .DS_Store
+
+# Local planning & workflow notes
+
+HANDOFF.md
+
+SPEC.md
+
+Story.md
