@@ -16,7 +16,9 @@ A physics-grounded EO ground-segment QA suite built on **100% sovereign Indian /
 
 ---
 
-## 1. Sovereign ISRO `Resourcesat-2 LISS-3` Radiometric Cal/Val Drift QA (`v3.1`)
+## Part A — Sovereign ISRO EO Ground-Segment Cal/Val, Orthorectification & Atmospheric QA
+
+### 1. Sovereign ISRO `Resourcesat-2 LISS-3` Radiometric Cal/Val Drift QA (`v3.1`)
 *Script:* `scripts/eval_radiometric_qa.py` → `outputs/metrics_v31_radiometric_qa.json`, `outputs/fig13_isro_liss3_radiometric_qa.png`.
 - **Physics:** Monitors real focal-plane **Tap-A vs Tap-B differential gain ratios** across 4 spectral bands (`B2 Green`, `B3 Red`, `B4 NIR`, `B5 SWIR`) extracted from real `7443×7633×4` Ladakh Ridge and `7149×7713×4` Arunachal Valley ISRO `LISS-3` scenes (`0.1%` nominal stability, landcover cancelled).
 - **Zero-leakage split:** Thresholds calibrated strictly on **Ladakh `LISS-3`** (`600` scanlines, `target_fpr = 0.01`) and frozen for held-out **Arunachal `LISS-3`** (`600` scanlines) → **`0.0000` clean FPR**.
@@ -30,7 +32,7 @@ A physics-grounded EO ground-segment QA suite built on **100% sovereign Indian /
 
 ---
 
-## 2. 2D Per-Pixel `CartoDEM 30 m` Orthorectification & Attitude-Jitter Maps (`v3.1`)
+### 2. 2D Per-Pixel `CartoDEM 30 m` Orthorectification & Attitude-Jitter Maps (`v3.1`)
 *Scripts:* `scripts/eval_ortho_pixel_shift_map.py`, `scripts/eval_geolocation_qa.py` → `outputs/metrics_v31_ortho_map.json`, `outputs/fig11_ortho_pixel_shift_map.png`, `outputs/fig7_geolocation_stanford.png`.
 - Propagates real `IISC00IND` ephemeris budget (`2.48 m` P95), LEO `505 km` attitude pointing jitter (`1.5 arcsec` → `3.94 m` @ `15°` off-nadir), and `CartoDEM 30 m` slope parallax across **640,000 real pixels per region**:
 
@@ -39,11 +41,11 @@ A physics-grounded EO ground-segment QA suite built on **100% sovereign Indian /
 | **Ladakh Ridge (`3,067–6,455 m`)** | `26.2°` / `44.0°` | `0.97 px` / `0.99 px` | **`96.3%`** / **`100.0%`** | `4.97 px` |
 | **Arunachal Valley (`46–2,814 m`)** | `28.5°` / `43.2°` | `0.97 px` / `0.99 px` | **`97.6%`** / **`100.0%`** | `4.95 px` |
 
-- **Stanford Geolocation Integrity (`HAL = 50 m`, `15°` off-nadir):** **`0 / 1,080` HMI** across step offset (`CEP50 6.48 m`, `96.1%` avail), gradual drift (`CEP50 6.47 m`, `95.0%` avail), and RFI outage (`CEP50 6.31 m`, `96.1%` avail) — vs `56.0 m` (`11.2 px` @ 5 m GSD) unmitigated Cartosat-3 RPC error (`VISTAR v2.0`).
+- **Stanford Geolocation Integrity (`HAL = 50 m`, `15°` off-nadir):** **`0 / 1,080` HMI** across step offset (`CEP50 6.48 m`, `96.1%` avail), gradual drift (`CEP50 6.47 m`, `95.0%` avail), and RFI outage (`CEP50 6.31 m`, `96.1%` avail) — vs `56.0 m` (`11.2 px` @ 5 m GSD) unmitigated Cartosat-3 RPC error (`VISTAR v1.x` archive).
 
 ---
 
-## 3. Observation-Domain Indian Ionospheric TEC & Tropospheric ZTD (`v3.1`)
+### 3. Observation-Domain Indian Ionospheric TEC & Tropospheric ZTD (`v3.1`)
 *Script:* `scripts/eval_rinex_atmosphere.py` → `outputs/metrics_v31_rinex_atmosphere.json`, `outputs/fig12_rinex_ionosphere_tec.png`.
 - Extracted directly from raw dual-frequency (`C1C`/`C2W`) pseudoranges in real Indian IGS/NavIC RINEX 3.x logs (DOY 128, 2025):
 
@@ -54,12 +56,12 @@ A physics-grounded EO ground-segment QA suite built on **100% sovereign Indian /
 
 ---
 
-## 4. In-Situ Cal/Val Sensor-Drift QA, Streaming Engine & Core Benchmarks
+## Part B — Streaming Telemetry QA Engine & Cross-Domain PNT / EKF Validation
 
 - **In-Situ Cal/Val Telemetry Drift-QA (`scripts/eval_env_drift_qa.py`, Bengaluru → Kanpur, 744 h each):** Frozen `0.65 × nis_thresh` reference yields **`0.0536` held-out clean CUSUM FPR** (`0.0099` NIS-only), ROC-AUC **`0.994`** (step), **`0.801`** (slow ramp), **`0.995`** (variance), **`0.978`** (flatline) vs `0.468–0.548` Rolling Z-Score, with **`85.9%–100%`** per-channel attribution.
 - **Production Streaming Engine (`src/disha/streaming_qa.py`, `scripts/eval_streaming_latency.py`):** Zero-allocation `O(D)` online `StreamingTelemetryQA` runs at **`53.0 µs` p50 latency** (`75.8 µs` p95, **`17.64 kHz`** throughput in pure Python).
 - **C++17 `pybind11` Kernel (`cpp/disha_tercom.cpp`):** **`5.5×` speedup** @ `N=500` (`11.86 ms`), **`2.9×`** @ `N=2,000` (`46.17 ms`, **`7.8 kHz`**), **`1.554e-14`** exact parity.
-- **Generalization Baselines Preserved:** Real `comma2k19` 10-Hz GNSS + 104-Hz IMU (`0.803 m` clean EKF RMSE, `0.000` FPR); held-out `arunachal_valley` `NIS+CUSUM` ramp rescue (`AUC 0.385 → 0.969`, `3.0×` RMSE cut); `NavIC` canyon advantage (`+2.1%` to `+3.2%` visibility, `−17.6%` PDOP); civil `gpsjam.org` RFI monitoring (`64 → 103` high-RFI hexes over India).
+- **Cross-Domain PNT / EKF Validation (Same Engine Applied to Navigation Telemetry):** Real `comma2k19` 10-Hz GNSS + 104-Hz IMU (`0.803 m` clean EKF RMSE, `0.000` FPR); held-out `arunachal_valley` `NIS+CUSUM` ramp rescue (`AUC 0.385 → 0.969`, `3.0×` RMSE cut); `NavIC` canyon advantage (`+2.1%` to `+3.2%` visibility, `−17.6%` PDOP); civil `gpsjam.org` RFI monitoring (`64 → 103` high-RFI hexes over India).
 
 ---
 
